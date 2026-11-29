@@ -167,6 +167,7 @@ function ps_admin_inquiry_add(WP_REST_Request $req) {
 	if (!$id) {
 		return ps_private(ps_fail('store', 500));
 	}
+	ps_reach_sync_inquiry($id);
 	return ps_admin_ok(['item' => ps_admin_inquiry_row(get_post($id))]);
 }
 
@@ -177,8 +178,12 @@ function ps_admin_inquiry_edit($id, $fields) {
 		return ps_private(ps_fail('invalid', 400, $err));
 	}
 	// שדות שהטופס של המנהל לא נוגע בהם (נושאי עדכונים, שפה) נשארים כמו שהם
+	$before = ['email' => (string) get_post_meta($id, '_ps_email', true), 'branch' => (string) get_post_meta($id, '_ps_branch', true)];
 	if (!ps_inq_store($d, null, null, null, $id)) {
 		return ps_private(ps_fail('store', 500));
+	}
+	if ($before['email'] !== $d['email'] || $before['branch'] !== $d['branch']) {
+		ps_reach_sync_inquiry($id, $before); // עבר חוג או החליף מייל — מעדכנים את הרשימות
 	}
 	return ps_admin_ok(['item' => ps_admin_inquiry_row(get_post($id))]);
 }
@@ -197,6 +202,7 @@ function ps_admin_inquiries_import(WP_REST_Request $req) {
 	$added = 0;
 	$dup = 0;
 	$bad = [];
+	$new_ids = [];
 	foreach ($items as $i => $row) {
 		list($d, $err) = ps_inq_clean(is_array($row) ? $row : [], false);
 		if ($err) {
@@ -208,14 +214,19 @@ function ps_admin_inquiries_import(WP_REST_Request $req) {
 			$dup++;
 			continue;
 		}
-		if (!$dry && !ps_inq_store($d, $status, $note, 'import')) {
+		$new_id = $dry ? 0 : ps_inq_store($d, $status, $note, 'import');
+		if (!$dry && !$new_id) {
 			$bad[] = ['row' => isset($row['row']) ? (int) $row['row'] : $i + 1, 'reason' => 'store'];
 			continue;
+		}
+		if ($new_id) {
+			$new_ids[] = $new_id;
 		}
 		$keys[$k] = -1;
 		$added++;
 	}
-	return ps_admin_ok(['added' => $added, 'dup' => $dup, 'bad' => $bad, 'dry_run' => $dry]);
+	$reach = $new_ids && $status === 'accepted' ? ps_reach_bulk($new_ids) : null; // מי שהתקבל — לרשימות התפוצה של החוגים
+	return ps_admin_ok(['added' => $added, 'dup' => $dup, 'bad' => $bad, 'dry_run' => $dry, 'reach' => $reach]);
 }
 
 /* ------------------------------------------------------------------

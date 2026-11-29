@@ -248,7 +248,7 @@ function ps_render_page($file) {
 ps_serve_static();
 
 // מכאן — רק כשוורדפרס ממשיך לטעון (טפסים, כניסה, אזור הניהול). הדפים הקבועים כבר הוגשו למעלה
-foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs', 'lists'] as $ps_mod) {
+foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs', 'lists', 'reach'] as $ps_mod) {
 	require_once __DIR__ . '/pirchei/' . $ps_mod . '.php';
 }
 

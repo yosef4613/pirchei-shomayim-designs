@@ -99,6 +99,24 @@
           <button type="button" class="btn btn-light" data-export><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
         </div>
       </header>
+      <details class="reach-box" data-reach-box>
+        <summary><span class="reach-dot" data-reach-dot aria-hidden="true"></span><b>רשימות התפוצה של החוגים</b> <span data-reach-line>…</span></summary>
+        <div class="reach-body">
+          <p data-reach-on hidden>מי שמסומן <b>״התקבל לחוג״</b> נכנס אוטומטית לרשימת התפוצה של החוג שלו בתוכנית השיווק (״הורי חוג …״). משנים את הסטטוס — הוא יוצא מהרשימה. את המיילים לחוג שולחים מתוכנית השיווק בהוסטינגר, ובוחרים בנמענים את רשימת החוג.</p>
+          <div class="mdl-actions" data-reach-on hidden><button type="button" class="btn btn-light" data-reach-sync>הכנסת כל מי שכבר התקבל</button><button type="button" class="link-btn" data-reach-off>ניתוק</button></div>
+          <form class="reach-form" data-reach-form novalidate hidden>
+            <p>כדי שהאתר יעדכן את הרשימות בתוכנית השיווק, צריך פעם אחת מפתח גישה מהוסטינגר:</p>
+            <ol>
+              <li>נכנסים ל<a href="https://hpanel.hostinger.com/profile/api" target="_blank" rel="noopener">דף מפתחות הגישה בהוסטינגר</a>.</li>
+              <li>יוצרים מפתח חדש (מומלץ תוקף לשנה) ומעתיקים אותו.</li>
+              <li>מדביקים כאן ולוחצים ״חיבור״. המפתח נשמר בשרת בלבד, ולא מוצג שוב.</li>
+            </ol>
+            <label>מפתח הגישה<input type="password" name="token" autocomplete="off" dir="ltr" spellcheck="false"></label>
+            <div class="mdl-actions"><button class="btn btn-primary" type="submit">חיבור</button></div>
+          </form>
+          <p class="form-msg" role="status" data-reach-msg></p>
+        </div>
+      </details>
       <div class="funnel" role="group" aria-label="סינון מהיר לפי סטטוס">
         <button type="button" class="funnel-card" data-status-card="new" aria-pressed="false"><span class="f-num" data-stat="new">0</span><span>פניות חדשות</span></button>
         <button type="button" class="funnel-card" data-status-card="contacted" aria-pressed="false"><span class="f-num" data-stat="contacted">0</span><span>נוצר קשר</span></button>

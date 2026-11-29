@@ -138,9 +138,10 @@
     try {
       D = await api('admin/data');
       ['inquiries', 'subscribers', 'members', 'exclusive', 'mailings', 'songs'].forEach((k) => { if (!Array.isArray(D[k])) D[k] = []; });
+      if (!D.reach) D.reach = { connected: false, ready: false };
       loadErr.hidden = true;
       $$('[data-notify]').forEach((el) => { el.textContent = D.notify || ''; });
-      renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
+      renderReach(); renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
     } catch (err) {
       loadErr.hidden = false;
       loadErr.textContent = err.status === 403 || err.status === 401 ? 'פג תוקף הכניסה. רעננו את הדף (ואם צריך — היכנסו שוב).' : 'לא הצלחנו לטעון את הנתונים. בדקו את החיבור ורעננו את הדף.';
@@ -178,7 +179,7 @@
           ${x.notes ? `<p class="parent-note">״${esc(x.notes)}״</p>` : ''}</td>
         <td data-label="חוג"><div class="cell-main">${esc(bn)}</div><div class="cell-sub"><span>${esc(bc)}</span></div></td>
         <td data-label="סטטוס"><label class="sr" for="st-${x.id}">סטטוס הפנייה של ${esc(x.parent)}</label>
-          <select class="status-sel" id="st-${x.id}" data-status-for="${x.id}" data-s="${x.status}">${STATUSES.map(([k, v]) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></td>
+          <select class="status-sel" id="st-${x.id}" data-status-for="${x.id}" data-s="${x.status}">${STATUSES.map(([k, v]) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>${reachFlag(x)}</td>
         <td data-label="הערה פנימית"><label class="sr" for="nt-${x.id}">הערה פנימית על ${esc(x.parent)}</label>
           <textarea class="note-in" id="nt-${x.id}" rows="1" data-note-for="${x.id}" placeholder="למשל: מבדק ביום ג׳">${esc(x.note)}</textarea></td>
         <td class="cell-act"><div class="acts"><button type="button" class="row-edit" data-edit-inq="${x.id}" aria-label="עריכת הפרטים של ${esc(x.child || x.parent)}" title="עריכת פרטים">${icon('edit')}</button><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת הפנייה של ${esc(x.child || x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></div></td>
@@ -191,7 +192,12 @@
     if (sel) {
       const x = findInq(sel.dataset.statusFor); const prev = x.status;
       x.status = sel.value; sel.dataset.s = sel.value;
-      try { await api('admin/inquiry/' + x.id, { status: sel.value }); toast(`הסטטוס עודכן: ${statusLabel[sel.value]}`); renderInquiries(); }
+      try {
+        const r = await api('admin/inquiry/' + x.id, { status: sel.value });
+        if (r && r.item) Object.assign(x, r.item);
+        const inList = D.reach && D.reach.ready && x.status === 'accepted' && x.reach === 'in';
+        toast(`הסטטוס עודכן: ${statusLabel[sel.value]}${inList ? ' · ההורה נכנס לרשימת התפוצה של החוג' : ''}`); renderInquiries();
+      }
       catch (err) { x.status = prev; sel.value = prev; sel.dataset.s = prev; toast('השמירה לא הצליחה. נסו שוב.'); }
       return;
     }
@@ -929,18 +935,18 @@
     const items = imp.items.slice(); if (!items.length) return;
     impGo.disabled = true; impMsg.classList.remove('is-error');
     const branch = impBranch.value;
-    let added = 0; let dup = 0; let bad = 0;
+    let added = 0; let dup = 0; let bad = 0; let inList = 0;
     try {
       for (let i = 0; i < items.length; i += 100) {
         impMsg.textContent = `מייבא… ${Math.min(i + 100, items.length)} מתוך ${items.length}`;
         const r = await api('admin/inquiries/import', { items: items.slice(i, i + 100), status: impStatus.value, note: $('[data-imp-note]').value.trim() });
-        added += r.added || 0; dup += r.dup || 0; bad += (r.bad || []).length;
+        added += r.added || 0; dup += r.dup || 0; bad += (r.bad || []).length; if (r.reach) inList += r.reach.added || 0;
       }
       await load();
       if (branch && branch !== '@col') fBranch.value = branch;
       fStatus.value = ''; q.value = ''; renderInquiries();
       impGo.textContent = 'הייבוא הסתיים';
-      impMsg.textContent = `נוספו ${added} ילדים${dup ? ` · ${dup} כבר היו רשומים` : ''}${bad ? ` · ${bad} שורות לא נכנסו` : ''}. אפשר לסגור את החלון.`;
+      impMsg.textContent = `נוספו ${added} ילדים${dup ? ` · ${dup} כבר היו רשומים` : ''}${bad ? ` · ${bad} שורות לא נכנסו` : ''}${inList ? ` · ${inList} הורים נכנסו לרשימות התפוצה של החוגים` : ''}. אפשר לסגור את החלון.`;
       toast(`נוספו ${added} ילדים`);
       imp.items = [];
     } catch (err) {
@@ -1059,6 +1065,55 @@
       saMsg.classList.add('is-error');
       saMsg.textContent = err.data && err.data.errors && err.data.errors.consent ? 'סמנו שהכתובות ביקשו לקבל עדכונים.' : 'ההוספה לא הצליחה. נסו שוב.';
     } finally { btn.disabled = false; }
+  });
+
+
+  /* ---------- רשימות התפוצה של החוגים (תוכנית השיווק בהוסטינגר) ---------- */
+  const rMsg = $('[data-reach-msg]'); const reachForm = $('[data-reach-form]');
+  function reachFlag(x) {
+    if (!D.reach || !D.reach.ready || x.status !== 'accepted' || x.test) return '';
+    if (!x.email) return '<div class="reach-flag is-muted">אין מייל — לא ברשימת התפוצה</div>';
+    if (x.reach === 'in') return '<div class="reach-flag">✓ ברשימת התפוצה של החוג</div>';
+    if (x.reach === 'err') return '<div class="reach-flag is-err">לא נכנס לרשימה — ״הכנסת כל מי שכבר התקבל״</div>';
+    return '';
+  }
+  function renderReach() {
+    const r = D.reach || { connected: false, ready: false };
+    $('[data-reach-dot]').classList.toggle('is-on', !!r.ready);
+    $('[data-reach-line]').textContent = r.ready ? '· מחובר — מי שהתקבל לחוג נכנס לרשימה של החוג' : '· עוד לא מחובר';
+    $$('[data-reach-on]').forEach((el) => { el.hidden = !r.ready; });
+    reachForm.hidden = !!r.ready;
+  }
+  async function reachSync() {
+    rMsg.classList.remove('is-error'); rMsg.textContent = 'מכניס לרשימות…';
+    const r = await api('admin/reach/sync', {});
+    await load();
+    rMsg.textContent = `נכנסו לרשימות התפוצה: ${r.added || 0}${r.no_email ? ` · ${r.no_email} בלי מייל` : ''}${r.failed ? ` · ${r.failed} לא הצליחו (נסו שוב)` : ''}`;
+  }
+  reachForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = reachForm.elements.token.value.trim();
+    rMsg.classList.add('is-error');
+    if (!t) { rMsg.textContent = 'הדביקו את מפתח הגישה.'; reachForm.elements.token.focus(); return; }
+    rMsg.classList.remove('is-error'); rMsg.textContent = 'בודק את המפתח מול הוסטינגר…';
+    const btn = $('button[type="submit"]', reachForm); btn.disabled = true;
+    try {
+      const res = await api('admin/reach', { token: t });
+      D.reach = res.reach; reachForm.reset(); renderReach();
+      await reachSync();
+      toast('האתר מחובר לתוכנית השיווק');
+    } catch (err) {
+      const why = err.data && err.data.errors && err.data.errors.token;
+      rMsg.classList.add('is-error');
+      rMsg.textContent = why === 'rejected' ? 'הוסטינגר לא קיבלו את המפתח. בדקו שהעתקתם את כולו, ושהוא עוד בתוקף.' : why === 'invalid' ? 'זה לא נראה כמו מפתח גישה. העתיקו אותו שוב.' : 'לא הצלחנו להתחבר עכשיו. נסו שוב בעוד דקה.';
+    } finally { btn.disabled = false; }
+  });
+  $('[data-reach-sync]').addEventListener('click', async () => {
+    try { await reachSync(); } catch (err) { rMsg.classList.add('is-error'); rMsg.textContent = 'ההכנסה לרשימות לא הצליחה. נסו שוב.'; }
+  });
+  $('[data-reach-off]').addEventListener('click', async () => {
+    if (!confirm('לנתק את האתר מתוכנית השיווק? מי שכבר ברשימות נשאר בהן, אבל חדשים לא ייכנסו.')) return;
+    try { const res = await api('admin/reach', { disconnect: true }); D.reach = res.reach; renderReach(); renderInquiries(); rMsg.textContent = 'נותק.'; } catch (err) { toast('הניתוק לא הצליח.'); }
   });
 
   load();

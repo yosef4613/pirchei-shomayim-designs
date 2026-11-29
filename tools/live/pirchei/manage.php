@@ -78,6 +78,7 @@ function ps_admin_inquiry_row($p) {
 		'notes' => (string) $m('notes'), 'topics' => is_array($topics) ? $topics : [], 'lang' => (string) $m('lang'), 'mailed' => (bool) $m('mailed'),
 		'status' => in_array($m('status'), PS_STATUSES, true) ? $m('status') : 'new', 'note' => (string) $m('note'),
 		'source' => $m('source') ? (string) $m('source') : 'form',
+		'reach' => (string) $m('reach'),
 	];
 }
 
@@ -101,6 +102,7 @@ function ps_admin_data() {
 		'exclusive' => array_map('ps_exclusive_item', $excl),
 		'mailings' => function_exists('ps_mailing_list') ? ps_mailing_list() : [],
 		'songs' => function_exists('ps_admin_songs_list') ? ps_admin_songs_list() : [],
+		'reach' => ps_reach_state(),
 		'notify' => ps_notify_email(),
 	]);
 }
@@ -120,6 +122,7 @@ function ps_admin_inquiry(WP_REST_Request $req) {
 	}
 	if (isset($p['status']) && in_array($p['status'], PS_STATUSES, true)) {
 		update_post_meta($id, '_ps_status', $p['status']);
+		ps_reach_sync_inquiry($id); // ״התקבל לחוג״ — נכנס לרשימת התפוצה של החוג (reach.php)
 	}
 	if (isset($p['note'])) {
 		update_post_meta($id, '_ps_note', mb_substr(sanitize_textarea_field((string) $p['note']), 0, 1000));
