@@ -141,7 +141,7 @@
       if (!D.reach) D.reach = { connected: false, ready: false };
       loadErr.hidden = true;
       $$('[data-notify]').forEach((el) => { el.textContent = D.notify || ''; });
-      renderReach(); renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
+      renderReach(); renderChannel(); renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
     } catch (err) {
       loadErr.hidden = false;
       loadErr.textContent = err.status === 403 || err.status === 401 ? 'פג תוקף הכניסה. רעננו את הדף (ואם צריך — היכנסו שוב).' : 'לא הצלחנו לטעון את הנתונים. בדקו את החיבור ורעננו את הדף.';
@@ -1263,6 +1263,48 @@
       cmMsg.textContent = c === 'not_connected' ? 'צריך קודם לחבר את האתר לתוכנית השיווק.' : c === 'no_recipients' ? 'עוד אין הורים ברשימה של החוג.'
         : c === 'reach_send' ? `תוכנית השיווק לא שלחה את המייל${err.data && err.data.errors && err.data.errors.why ? ': ' + err.data.errors.why : ''}. אולי הגעתם למכסה החודשית.` : 'השליחה לא הצליחה. נסו שוב בעוד דקה.';
     }
+  });
+
+
+  /* ---------- מספר הצפיות בערוץ (מתעדכן לבד דרך מפתח של גוגל) ---------- */
+  const ytForm = $('[data-yt-form]'); const ytMsg = $('[data-yt-msg]');
+  const fmtNum = (n) => { try { return new Intl.NumberFormat('he-IL').format(n); } catch (e) { return String(n); } };
+  function renderChannel() {
+    const c = D.channel || { connected: false };
+    const ok = c.connected && c.views > 0;
+    $('[data-yt-dot]').classList.toggle('is-on', !!ok);
+    $('[data-yt-line]').textContent = ok ? `· ${fmtNum(c.views)} צפיות · עודכן ${fmtDate(c.updated)}${c.error ? ' · העדכון האחרון לא הצליח' : ''}` : c.connected ? '· מחובר, ממתין לעדכון' : '· לא מתעדכן לבד — עדיין המספר הישן';
+    $$('[data-yt-on]').forEach((el) => { el.hidden = !c.connected; });
+    ytForm.hidden = !!c.connected;
+    $('[data-yt-views]').textContent = fmtNum(c.views || 0);
+    $('[data-yt-subs]').textContent = c.subs ? fmtNum(c.subs) : '—';
+    $('[data-yt-videos]').textContent = fmtNum(c.videos || 0);
+  }
+  ytForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const k = ytForm.elements.key.value.trim();
+    ytMsg.classList.add('is-error');
+    if (!k) { ytMsg.textContent = 'הדביקו את המפתח.'; ytForm.elements.key.focus(); return; }
+    ytMsg.classList.remove('is-error'); ytMsg.textContent = 'בודק מול גוגל…';
+    const btn = $('button[type="submit"]', ytForm); btn.disabled = true;
+    try {
+      const r = await api('admin/channel', { key: k });
+      D.channel = r.channel; ytForm.reset(); renderChannel();
+      ytMsg.textContent = `מחובר! באתר מוצגות עכשיו ${fmtNum(r.channel.views)} צפיות (יופיע לכולם תוך כמה דקות).`;
+    } catch (err) {
+      const why = err.data && err.data.errors && err.data.errors.key;
+      ytMsg.classList.add('is-error');
+      ytMsg.textContent = why === 'rejected' ? 'גוגל לא קיבלו את המפתח. בדקו שהעתקתם את כולו, ושהוא מורשה ל־YouTube Data API.' : why === 'invalid' ? 'זה לא נראה כמו מפתח של גוגל. העתיקו אותו שוב.' : why === 'no_channel' ? 'המפתח תקין, אבל הערוץ לא נמצא.' : 'לא הצלחנו לבדוק עכשיו. נסו שוב בעוד דקה.';
+    } finally { btn.disabled = false; }
+  });
+  $('[data-yt-refresh]').addEventListener('click', async () => {
+    ytMsg.classList.remove('is-error'); ytMsg.textContent = 'מעדכן…';
+    try { const r = await api('admin/channel', { refresh: true }); D.channel = r.channel; renderChannel(); ytMsg.textContent = r.channel.error ? 'העדכון לא הצליח עכשיו. נסו שוב מאוחר יותר.' : 'עודכן.'; }
+    catch (err) { ytMsg.classList.add('is-error'); ytMsg.textContent = 'העדכון לא הצליח. נסו שוב.'; }
+  });
+  $('[data-yt-off]').addEventListener('click', async () => {
+    if (!confirm('לנתק? המספר באתר יישאר כמו שהוא עכשיו, ולא יתעדכן יותר.')) return;
+    try { const r = await api('admin/channel', { disconnect: true }); D.channel = r.channel; renderChannel(); ytMsg.textContent = 'נותק.'; } catch (err) { toast('הניתוק לא הצליח.'); }
   });
 
   load();

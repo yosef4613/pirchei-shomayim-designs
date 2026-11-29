@@ -194,6 +194,8 @@ function ps_song_tpl_all() {
 
 function ps_render_page($file) {
 	$body = (string) file_get_contents($file);
+	require_once __DIR__ . '/pirchei/channel.php'; // הדפים מוגשים לפני ששאר הקבצים נטענים
+	$body = ps_channel_fill($body); // ״צפיות בערוץ״ — המספר העדכני (channel.php)
 	if (strpos($body, '{{PSN:') === false && strpos($body, '<!--PS_') === false) {
 		return $body;
 	}
@@ -248,7 +250,7 @@ function ps_render_page($file) {
 ps_serve_static();
 
 // מכאן — רק כשוורדפרס ממשיך לטעון (טפסים, כניסה, אזור הניהול). הדפים הקבועים כבר הוגשו למעלה
-foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs', 'lists', 'reach'] as $ps_mod) {
+foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs', 'lists', 'reach', 'channel'] as $ps_mod) {
 	require_once __DIR__ . '/pirchei/' . $ps_mod . '.php';
 }
 

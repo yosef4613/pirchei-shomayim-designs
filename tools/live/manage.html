@@ -262,6 +262,27 @@
           <p>שיר חדש? מדביקים את הקישור — השם והתמונה נשלפים לבד. השיר מופיע באתר כ״השיר החדש״ בראש אזור השירים, וגם בספריית השירים ובעמוד השירים, ונפתח בנגן של האתר. כל השירים הקודמים מהערוץ כבר באתר.</p>
         </div>
       </header>
+      <details class="reach-box" data-yt-box>
+        <summary><span class="reach-dot" data-yt-dot aria-hidden="true"></span><b>מספר הצפיות בערוץ באתר</b> <span data-yt-line>…</span></summary>
+        <div class="reach-body">
+          <div data-yt-on hidden>
+            <p>המספר ״צפיות בערוץ״ באתר מתעדכן לבד פעמיים ביום, ישר מהערוץ.</p>
+            <dl class="yt-nums"><div><dt>צפיות</dt><dd data-yt-views></dd></div><div><dt>מנויים</dt><dd data-yt-subs></dd></div><div><dt>סרטונים</dt><dd data-yt-videos></dd></div></dl>
+            <div class="mdl-actions"><button type="button" class="btn btn-light" data-yt-refresh>עדכון עכשיו</button><button type="button" class="link-btn" data-yt-off>ניתוק</button></div>
+          </div>
+          <form class="reach-form" data-yt-form novalidate hidden>
+            <p>כדי שהמספר יתעדכן לבד, צריך פעם אחת את מפתח הגישה של גוגל (זה שכבר יש לכם, ומוגבל לערוץ בלבד):</p>
+            <ol>
+              <li>נכנסים ל<a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">דף מפתחות הגישה בגוגל</a> — אותו דף שבו הוספתם את הכתובת לכניסה עם גוגל.</li>
+              <li>בחלק העליון (״API Keys״), בשורה של המפתח, לוחצים ״Show key״ ומעתיקים.</li>
+              <li>מדביקים כאן ולוחצים ״שמירה״. המפתח נשמר בשרת בלבד.</li>
+            </ol>
+            <label>מפתח הגישה של גוגל<input type="password" name="key" autocomplete="off" dir="ltr" spellcheck="false"></label>
+            <div class="mdl-actions"><button class="btn btn-primary" type="submit">שמירה</button></div>
+          </form>
+          <p class="form-msg" role="status" data-yt-msg></p>
+        </div>
+      </details>
       <form class="add-form" data-song-form novalidate>
         <h2>הוספת שיר חדש לאתר</h2>
         <div class="grid">

@@ -166,7 +166,7 @@ const he = {
   stats: [
     { value: songs.length, suffix: '', label: 'שירים וקליפים' },
     { value: 4, suffix: '', label: 'חוגים בירושלים ובבית שמש' },
-    { value: 125, suffix: ' אלף', label: 'צפיות בערוץ' },
+    { value: 278, suffix: ' אלף', label: 'צפיות בערוץ', views: true },
     { text: '8–12', label: 'גילאי החוג' },
   ],
 
@@ -385,7 +385,7 @@ const en = {
   stats: [
     { value: songs.length, suffix: '', label: 'songs and music videos' },
     { value: 4, suffix: '', label: 'classes in Jerusalem & Beit Shemesh' },
-    { value: 125, suffix: 'K+', label: 'views on our channel' },
+    { value: 278, suffix: 'K+', label: 'views on our channel', views: true },
     { text: '8–12', label: 'ages in the class' },
   ],
 

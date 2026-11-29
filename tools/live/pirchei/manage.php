@@ -103,6 +103,7 @@ function ps_admin_data() {
 		'mailings' => function_exists('ps_mailing_list') ? ps_mailing_list() : [],
 		'songs' => function_exists('ps_admin_songs_list') ? ps_admin_songs_list() : [],
 		'reach' => ps_reach_state(),
+		'channel' => function_exists('ps_channel_state') ? ps_channel_state() : null,
 		'notify' => ps_notify_email(),
 	]);
 }

@@ -10,7 +10,7 @@ import { seoText } from './seo.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'demos');
-const VERSION = '32';
+const VERSION = '33';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
 const LIVE = 'https://pirchei-shomayim.com/';
@@ -226,7 +226,7 @@ ${sprite}
         <p class="hero-lead">${esc(t.hero.lead)}</p>
         <div class="hero-actions">
           <a class="btn btn-mint btn-lg" href="#join">${esc(t.hero.cta)}${icon('arrow', 'ico-dir')}</a>
-          <button class="text-link listen-link" type="button" data-play="${featured.id}">${icon('play')}<span>${esc(t.hero.listen)}</span></button>
+          <a class="text-link listen-link" href="#music">${icon('play')}<span>${esc(t.hero.listen)}</span></a>
         </div>
         <ul class="trust">
           ${t.hero.trust.map((x) => `<li>${icon('check')}${esc(x)}</li>`).join('\n          ')}
@@ -377,7 +377,7 @@ ${sprite}
         ${t.why.items.map(([h, p], i) => `<li class="why-card" data-reveal style="--d:${i * 90}ms"><span class="why-ico">${icon(['heart', 'wave', 'mic', 'book'][i])}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n        ')}
       </ul>
       <dl class="stats">
-        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.value === songs.length ? SN : s.value; return `<bdi data-count="${v}" data-suffix="${esc(s.suffix)}">${v}${esc(s.suffix)}</bdi>`; })()}</dd></div>`).join('\n        ')}
+        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.views ? `{{PSV:${lang}:n:${s.value}}}` : live && s.value === songs.length ? SN : s.value; const sf = live && s.views ? `{{PSV:${lang}:s}}` : esc(s.suffix); return `<bdi data-count="${v}" data-suffix="${sf}">${v}${sf}</bdi>`; })()}</dd></div>`).join('\n        ')}
       </dl>
     </div>
   </section>

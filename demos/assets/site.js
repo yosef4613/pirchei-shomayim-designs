@@ -373,11 +373,13 @@
   $$('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('is-visible')));
   function countUp(el) {
     const end = Number(el.dataset.count); const suf = el.dataset.suffix || '';
-    if (!motionOn()) { el.textContent = end + suf; return; }
+    const dec = (String(el.dataset.count).split('.')[1] || '').length; // 1.2 מיליון — ספרה אחרי הנקודה
+    if (!Number.isFinite(end)) return;
+    if (!motionOn()) { el.textContent = end.toFixed(dec) + suf; return; }
     const t0 = performance.now(); const dur = 1400;
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(end * e) + suf;
+      el.textContent = (dec ? (end * e).toFixed(dec) : Math.round(end * e)) + suf;
       if (p < 1) requestAnimationFrame(tick);
     };
     el.textContent = '0' + suf;
