@@ -13,10 +13,27 @@ if (!defined('ABSPATH')) {
 
 const PS_HINT_COOKIE = 'ps_m'; // רמז לדפדפן שיש מחובר (בלי שום מידע) — כדי לא לפנות לשרת סתם בכל כניסה לאתר
 
+/** כתובת ג׳ימייל בצורה אחת: ג׳ימייל מתעלם מנקודות ומ־+תוספת, אז mordi.gordon ו־mordigordon הם אותה תיבה */
+function ps_canon_email($e) {
+	$e = strtolower(trim((string) $e));
+	$at = strrpos($e, '@');
+	if ($at === false) {
+		return $e;
+	}
+	$local = substr($e, 0, $at);
+	$domain = substr($e, $at + 1);
+	if ($domain === 'gmail.com' || $domain === 'googlemail.com') {
+		$plus = strpos($local, '+');
+		if ($plus !== false) { $local = substr($local, 0, $plus); }
+		return str_replace('.', '', $local) . '@gmail.com';
+	}
+	return $e;
+}
+
 function ps_admin_emails() {
 	$c = ps_site_config();
 	$list = isset($c['admins']) ? (array) $c['admins'] : [];
-	return array_values(array_filter(array_map(function ($e) { return strtolower(trim((string) $e)); }, $list)));
+	return array_values(array_filter(array_map('ps_canon_email', $list)));
 }
 
 function ps_is_manager($user = null) {
@@ -24,12 +41,12 @@ function ps_is_manager($user = null) {
 	if (!$u || !$u->exists()) {
 		return false;
 	}
-	return user_can($u, 'manage_options') || in_array(strtolower($u->user_email), ps_admin_emails(), true);
+	return user_can($u, 'manage_options') || in_array(ps_canon_email($u->user_email), ps_admin_emails(), true);
 }
 
 /** האם המייל שייך למנהל (לפי קובץ ההגדרות, או משתמש וורדפרס עם הרשאות ניהול) */
 function ps_email_is_manager($email) {
-	if (in_array(strtolower($email), ps_admin_emails(), true)) {
+	if (in_array(ps_canon_email($email), ps_admin_emails(), true)) {
 		return true;
 	}
 	$u = get_user_by('email', $email);

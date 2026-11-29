@@ -131,15 +131,15 @@
   };
   const today = () => new Date().toISOString().slice(0, 10);
 
-  let D = { inquiries: [], subscribers: [], members: [], exclusive: [], mailings: [] };
+  let D = { inquiries: [], subscribers: [], members: [], exclusive: [], mailings: [], songs: [] };
   const loadErr = $('[data-load-error]');
   async function load() {
     try {
       D = await api('admin/data');
-      ['inquiries', 'subscribers', 'members', 'exclusive', 'mailings'].forEach((k) => { if (!Array.isArray(D[k])) D[k] = []; });
+      ['inquiries', 'subscribers', 'members', 'exclusive', 'mailings', 'songs'].forEach((k) => { if (!Array.isArray(D[k])) D[k] = []; });
       loadErr.hidden = true;
       $$('[data-notify]').forEach((el) => { el.textContent = D.notify || ''; });
-      renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); refreshPreview();
+      renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
     } catch (err) {
       loadErr.hidden = false;
       loadErr.textContent = err.status === 403 || err.status === 401 ? 'פג תוקף הכניסה. רעננו את הדף (ואם צריך — היכנסו שוב).' : 'לא הצלחנו לטעון את הנתונים. בדקו את החיבור ורעננו את הדף.';
@@ -540,6 +540,85 @@
   });
   $('[data-go-mailing]').addEventListener('click', () => select($('#tab-mailing'), true));
   buildMailFields();
+
+  /* ---------- שירים חדשים לאתר ---------- */
+  const SONG_CATS = { clip: 'קליפ', medley: 'מחרוזת · מופע', live: 'מהבמה', makhalolam: 'מקהלולם', short: 'קטע קצר' };
+  const sf = $('[data-song-form]'); const sMsg = $('[data-song-msg]'); const sInfo = $('[data-song-info]');
+  let sLast = ''; let sAuto = ''; let sT;
+  async function songVideoInfo() {
+    const id = ytId(sf.elements.video.value);
+    if (!id) { sInfo.hidden = !sf.elements.video.value.trim(); sInfo.className = 'video-info wide is-error'; sInfo.textContent = 'הקישור לא מזוהה — מדביקים קישור מלא לקליפ.'; sLast = ''; return; }
+    if (id === sLast) return;
+    sLast = id; sInfo.hidden = false; sInfo.className = 'video-info wide'; sInfo.textContent = 'שולף את פרטי השיר…';
+    try {
+      const r = await api('admin/video-info', { url: sf.elements.video.value.trim() });
+      if (sLast !== id) return;
+      const tEl = sf.elements.title;
+      if (!tEl.value.trim() || tEl.value.trim() === sAuto) tEl.value = r.title;
+      sAuto = r.title;
+      if (r.vertical) sf.elements.cat.value = 'short';
+      sInfo.innerHTML = `<img src="${esc(r.thumb)}" alt="" width="96" height="54"><span><b>נמצא: ${esc(r.title)}</b><small>השם והתמונה ייכנסו לאתר. אפשר לשנות את השם.</small></span>`;
+    } catch (err) {
+      if (sLast !== id) return;
+      sInfo.className = 'video-info wide is-error'; sInfo.textContent = 'לא הצלחנו לשלוף את פרטי השיר. אפשר למלא את השם ידנית.';
+    }
+  }
+  sf.elements.video.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(songVideoInfo, 450); });
+  function renderSongs() {
+    const all = D.songs || [];
+    $('[data-song-empty]').hidden = all.length > 0;
+    $('[data-song-list]').innerHTML = all.map((x, i) => `<li class="card excl-item">
+      <div class="thumb" style="background-image:url('https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg')">${icon('play')}</div>
+      <div class="body">
+        <span class="pill pill-mint">${i === 0 ? 'השיר החדש באתר' : 'באתר'}</span>
+        <h2>${esc(x.title)}</h2>
+        <p class="meta">${esc(SONG_CATS[x.cat] || '')} · נוסף ${esc(fmtDate(x.date, false))}</p>
+        <div class="card-actions">
+          <a class="btn btn-light" href="/#play=${esc(x.id)}" target="_blank" rel="noopener">${icon('play')}צפייה באתר</a>
+          <button type="button" class="btn btn-danger-light" data-song-del="${x.post}">${icon('trash')}הסרה מהאתר</button>
+        </div>
+      </div></li>`).join('');
+  }
+  sf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = sf.elements.video; const tEl = sf.elements.title;
+    [v, tEl].forEach((el) => el.removeAttribute('aria-invalid'));
+    sMsg.classList.add('is-error');
+    if (!ytId(v.value)) { sMsg.textContent = 'צריך קישור לקליפ.'; v.setAttribute('aria-invalid', 'true'); v.focus(); return; }
+    if (!tEl.value.trim()) { sMsg.textContent = 'חסר שם לשיר.'; tEl.setAttribute('aria-invalid', 'true'); tEl.focus(); return; }
+    sMsg.classList.remove('is-error'); sMsg.textContent = 'מפרסם…';
+    const btn = $('button[type="submit"]', sf); btn.disabled = true;
+    const d = { video: v.value.trim(), title: tEl.value.trim(), cat: sf.elements.cat.value, text: sf.elements.text.value.trim(), title_en: sf.elements.title_en.value.trim(), text_en: sf.elements.text_en.value.trim() };
+    try {
+      const r = await api('admin/song', d);
+      D.songs = [r.song, ...(D.songs || [])]; renderSongs();
+      const notify = sf.elements.notify.checked;
+      sf.reset(); sf.elements.notify.checked = true; sInfo.hidden = true; sLast = ''; sAuto = '';
+      sMsg.textContent = 'השיר פורסם באתר. הוא יופיע לכולם תוך כמה דקות.';
+      toast('השיר פורסם באתר');
+      if (notify) {
+        // מכינים מייל ״שיר חדש״ לרשימת התפוצה — עם אותו קישור ושם. השליחה עצמה רק אחרי שבודקים
+        drafts.songs = { video: d.video, title: d.title, text: d.text };
+        const radio = mf.querySelector('input[name="tpl"][value="songs"]');
+        if (radio) radio.checked = true;
+        mf.dataset.last = 'songs';
+        buildMailFields();
+        select($('#tab-mailing'), true);
+        mMsg.classList.remove('is-error');
+        mMsg.textContent = 'המייל על השיר מוכן. בדקו את התצוגה, שלחו בדיקה אליכם — ואז ״שליחה״.';
+      }
+    } catch (err) {
+      sMsg.classList.add('is-error');
+      sMsg.textContent = err.message === 'exists' ? 'השיר הזה כבר באתר.' : 'הפרסום לא הצליח. נסו שוב.';
+    } finally { btn.disabled = false; }
+  });
+  $('[data-song-list]').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-song-del]'); if (!b) return;
+    const x = (D.songs || []).find((s) => String(s.post) === b.dataset.songDel); if (!x) return;
+    if (!confirm(`להסיר את ״${x.title}״ מהאתר?`)) return;
+    try { await api('admin/song/' + x.post, { delete: true }); D.songs = D.songs.filter((s) => s !== x); renderSongs(); toast('השיר הוסר מהאתר'); }
+    catch (err) { toast('ההסרה לא הצליחה.'); }
+  });
 
   load();
 })();

@@ -99,6 +99,7 @@ function ps_admin_data() {
 		}, $users),
 		'exclusive' => array_map('ps_exclusive_item', $excl),
 		'mailings' => function_exists('ps_mailing_list') ? ps_mailing_list() : [],
+		'songs' => function_exists('ps_admin_songs_list') ? ps_admin_songs_list() : [],
 		'notify' => ps_notify_email(),
 	]);
 }

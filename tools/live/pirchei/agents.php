@@ -150,7 +150,10 @@ function ps_mcp_call($name, $args) {
 		case 'search_songs':
 			$q = isset($args['query']) ? trim((string) $args['query']) : '';
 			$limit = isset($args['limit']) ? max(1, min(60, (int) $args['limit'])) : 20;
-			$list = array_values(array_filter(isset($d['songs']) ? $d['songs'] : [], function ($s) use ($q, $has) { return $has($s['title'], $q) || $has($s['category'], $q); }));
+			// שירים שנוספו מאזור הניהול — ראשונים
+			$home = home_url($lang === 'en' ? '/en/' : '/');
+			$fresh = array_map(function ($s) use ($lang, $home) { return ['id' => $s['id'], 'title' => ($lang === 'en' && !empty($s['title_en'])) ? $s['title_en'] : $s['title'], 'category' => $s['cat'], 'duration' => '', 'play' => $home . '#play=' . $s['id'], 'new' => true]; }, ps_extra_songs());
+			$list = array_values(array_filter(array_merge($fresh, isset($d['songs']) ? $d['songs'] : []), function ($s) use ($q, $has) { return $has($s['title'], $q) || $has($s['category'], $q); }));
 			return ['total' => count($list), 'songs' => array_slice($list, 0, $limit)];
 		case 'get_faq':
 			return ['faq' => isset($d['faq']) ? $d['faq'] : []];

@@ -66,6 +66,7 @@
         <li><button role="tab" id="tab-inquiries" aria-controls="panel-inquiries" aria-selected="true" data-tab="inquiries"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>פניות לחוגים</span><span class="count" data-new-count></span></button></li>
         <li><button role="tab" id="tab-subscribers" aria-controls="panel-subscribers" aria-selected="false" tabindex="-1" data-tab="subscribers"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span>רשימות תפוצה</span></button></li>
         <li><button role="tab" id="tab-mailing" aria-controls="panel-mailing" aria-selected="false" tabindex="-1" data-tab="mailing"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg><span>שליחת דיוור</span></button></li>
+        <li><button role="tab" id="tab-songs" aria-controls="panel-songs" aria-selected="false" tabindex="-1" data-tab="songs"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span>שירים</span></button></li>
         <li><button role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1" data-tab="members"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>רשומים לאתר</span></button></li>
         <li><button role="tab" id="tab-behind" aria-controls="panel-behind" aria-selected="false" tabindex="-1" data-tab="behind"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>מאחורי הקלעים</span></button></li>
       </ul>
@@ -203,6 +204,34 @@
         </table>
       </div>
       <p class="empty" data-mailings-empty hidden>עוד לא נשלחו דיוורים.</p>
+    </section>
+
+    <section id="panel-songs" role="tabpanel" aria-labelledby="tab-songs" hidden>
+      <header class="panel-head">
+        <div>
+          <h1>שירים</h1>
+          <p>שיר חדש? מדביקים את הקישור — השם והתמונה נשלפים לבד. השיר מופיע באתר כ״השיר החדש״ בראש אזור השירים, וגם בספריית השירים ובעמוד השירים, ונפתח בנגן של האתר. כל השירים הקודמים מהערוץ כבר באתר.</p>
+        </div>
+      </header>
+      <form class="add-form" data-song-form novalidate>
+        <h2>הוספת שיר חדש לאתר</h2>
+        <div class="grid">
+          <label class="wide">קישור לשיר (הקליפ) — מדביקים, והשם והתמונה נשלפים לבד<input name="video" type="url" dir="ltr" placeholder="https://youtu.be/…" required></label>
+          <p class="video-info wide" data-song-info aria-live="polite" hidden></p>
+          <label>שם השיר<input name="title" required maxlength="140"></label>
+          <label>סוג<select name="cat"><option value="clip">קליפ</option><option value="medley">מחרוזת · מופע</option><option value="live">מהבמה</option><option value="makhalolam">מקהלולם</option><option value="short">קטע קצר</option></select></label>
+          <label class="wide">משפט קצר על השיר (רשות — מופיע מתחת לשם)<input name="text" maxlength="200"></label>
+          <details class="wide en-fields"><summary>שם ומשפט באנגלית (רשות)</summary>
+            <div class="grid"><label class="wide">Title<input name="title_en" dir="ltr" maxlength="140"></label><label class="wide">Text<input name="text_en" dir="ltr" maxlength="200"></label></div>
+          </details>
+          <label class="check wide"><input name="notify" type="checkbox" checked> אחרי הפרסום — להכין גם מייל על השיר לרשימת התפוצה (תראו אותו לפני השליחה)</label>
+        </div>
+        <p class="form-msg" role="status" data-song-msg></p>
+        <button class="btn btn-primary" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>פרסום באתר</button>
+      </form>
+      <h2 class="hist-title">שירים שנוספו מכאן</h2>
+      <ul class="cards" data-song-list></ul>
+      <p class="empty" data-song-empty hidden>עוד לא נוספו שירים מכאן.</p>
     </section>
 
     <section id="panel-members" role="tabpanel" aria-labelledby="tab-members" hidden>

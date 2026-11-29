@@ -10,7 +10,7 @@ import { seoText } from './seo.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'demos');
-const VERSION = '27';
+const VERSION = '28';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
 const LIVE = 'https://xn--cebeaqd7a2ak.com/';
@@ -68,9 +68,10 @@ function page(t, plan, live = false) {
   const branchName = (b) => `${b[lang].name} · ${t.join.cities[b.city]}`;
   // בדף הבית: מבחר קצר. כל השירים נפתחים בלחיצה בספרייה נפרדת (במסלולים 2 ו־3)
   const homeSongs = songs.filter((s) => !s.isNew && !s.vertical).slice(0, cfg.tools ? 4 : 8);
+  const SN = live ? `{{PSN:all:${songs.length}}}` : songs.length;
   const L = lang === 'he'
-    ? { libOpen: `לכל ${songs.length} השירים והקליפים`, libTitle: 'כל השירים והקליפים', libClose: 'סגירת ספריית השירים' }
-    : { libOpen: `All ${songs.length} songs & videos`, libTitle: 'All songs & videos', libClose: 'Close the song library' };
+    ? { libOpen: `לכל ${SN} השירים והקליפים`, libTitle: 'כל השירים והקליפים', libClose: 'סגירת ספריית השירים' }
+    : { libOpen: `All ${SN} songs & videos`, libTitle: 'All songs & videos', libClose: 'Close the song library' };
   const featured = songs.find((s) => s.isNew);
   const pageData = {
     lang, dir: t.dir, plan, form: cfg.form, choirEmail: `\u2066${CHOIR_EMAIL}\u2069`, choirEmailHref: CHOIR_EMAIL_HREF, assetBase: A, live, endpoint: live ? '/wp-json/ps/v1/' : '',
@@ -376,7 +377,7 @@ ${sprite}
         ${t.why.items.map(([h, p], i) => `<li class="why-card" data-reveal style="--d:${i * 90}ms"><span class="why-ico">${icon(['heart', 'wave', 'mic', 'book'][i])}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n        ')}
       </ul>
       <dl class="stats">
-        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : `<bdi data-count="${s.value}" data-suffix="${esc(s.suffix)}">${s.value}${esc(s.suffix)}</bdi>`}</dd></div>`).join('\n        ')}
+        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.value === songs.length ? SN : s.value; return `<bdi data-count="${v}" data-suffix="${esc(s.suffix)}">${v}${esc(s.suffix)}</bdi>`; })()}</dd></div>`).join('\n        ')}
       </dl>
     </div>
   </section>
@@ -416,7 +417,7 @@ ${sprite}
         <a class="text-link" href="${CHANNEL_URL}" target="_blank" rel="noopener">${icon('play')}<span>${esc(t.music.channel)}</span></a>
       </div>
 
-      <article class="featured" data-reveal>
+      ${live ? '<!--PS_FEATURED-->' : ''}<article class="featured" data-reveal>
         <button class="featured-media" type="button" data-play="${featured.id}" aria-label="${esc(t.music.play + ': ' + featured[lang])}">
           <img src="${A}img/covers/${featured.id}.webp" alt="" width="640" height="360" loading="lazy" decoding="async">
           <span class="featured-play">${icon('play')}</span>
@@ -427,7 +428,7 @@ ${sprite}
           <p>${esc(t.music.featuredText)}</p>
           <button class="btn btn-ghost" type="button" data-play="${featured.id}">${icon('play')}${esc(t.music.play)} · <bdi>${featured.dur}</bdi></button>
         </div>
-      </article>
+      </article>${live ? '<!--/PS_FEATURED-->' : ''}
       <ul class="songs songs-home">${homeSongs.map((s) => songCard(s)).join('')}
       </ul>${cfg.tools ? `
       <div class="songs-more"><button type="button" class="btn btn-ghost btn-lg" data-library-open aria-haspopup="dialog" aria-controls="library">${icon('music')}${esc(L.libOpen)}${icon('arrow', 'ico-dir')}</button>${live ? `<a class="text-link" href="/${langSuffix}songs/">${esc(S.links.songs)}${icon('arrow', 'ico-dir')}</a>` : ''}</div>` : ''}
@@ -644,7 +645,7 @@ ${cfg.tools ? `<div class="library" id="library" role="dialog" aria-modal="true"
       </div>
     </div>
     <div class="wrap library-body">
-      <ul class="songs lib-songs">${songs.map((s) => songCard(s, true)).join('')}
+      <ul class="songs lib-songs">${live ? '<!--PS_LIB-->' : ''}${songs.map((s) => songCard(s, true)).join('')}
       </ul>
       <p class="songs-empty" hidden>${esc(t.music.empty)}</p>
     </div>
@@ -733,7 +734,7 @@ ${live ? `<div class="acct" id="acct" role="dialog" aria-modal="true" aria-label
   </div>
 </div>
 <p class="site-toast" data-site-toast role="status" aria-live="polite" hidden></p>
-` : ''}<script type="application/json" id="page-data">${JSON.stringify(pageData).replace(/</g, '\\u003c')}</script>
+` : ''}${live ? '<!--PS_EXTRA_DATA-->' : ''}<script type="application/json" id="page-data">${JSON.stringify(pageData).replace(/</g, '\\u003c')}</script>
 </body>
 </html>
 `;
@@ -1081,13 +1082,13 @@ for (const key of ['he', 'en']) {
   const songItem = (s) => `<li class="cp-song"><a class="cp-song-main" href="${home}#play=${s.id}"><img src="/ps/assets/img/covers/${s.id}-s.webp" alt="" width="160" height="90" loading="lazy" decoding="async"><span class="cp-song-text"><span class="cp-song-title">${esc(s[key])}${s.isNew ? ` <b class="cp-new">${esc(G.newLabel)}</b>` : ''}</span><span class="cp-song-meta">${esc(catShort[key][catOf(s)])}${s.dur ? ` · <bdi dir="ltr">${s.dur}</bdi>` : ''}</span></span></a><a class="cp-song-yt" href="${ytUrl(s)}" target="_blank" rel="noopener" aria-label="${esc(s[key] + ' · ' + G.youtube)}" title="${esc(G.youtube)}">${icon('external')}</a></li>`;
   const n = songs.length;
   const songsBody = `<h1>${esc(G.h1)}</h1>
-    <p class="cp-lead">${esc(G.lead.replace('{n}', n))}</p>
-    ${order.map((cat) => { const list = songs.filter((s) => catOf(s) === cat); return list.length ? `<section class="cp-sec" aria-labelledby="s-${cat}"><h2 id="s-${cat}">${esc(G.cats[cat])} <small>(${list.length})</small></h2><ul class="cp-songs">${list.map(songItem).join('')}</ul></section>` : ''; }).join('\n    ')}
+    <p class="cp-lead">${esc(G.lead).replace('{n}', `{{PSN:all:${n}}}`)}</p>
+    ${order.map((cat) => { const list = songs.filter((s) => catOf(s) === cat); return list.length ? `<section class="cp-sec" aria-labelledby="s-${cat}"><h2 id="s-${cat}">${esc(G.cats[cat])} <small>({{PSN:${cat}:${list.length}}})</small></h2><ul class="cp-songs"><!--PS_PAGE:${cat}-->${list.map(songItem).join('')}</ul></section>` : ''; }).join('\n    ')}
     <div class="cp-end"><h2>${esc(G.endTitle)}</h2><a class="btn btn-mint btn-lg" href="${home}#join">${esc(G.endCta)}${icon('arrow', 'ico-dir')}</a></div>`;
   const tracks = { '@type': 'ItemList', name: G.h1, numberOfItems: n, itemListElement: songs.map((s, i) => ({ '@type': 'ListItem', position: i + 1, item: {
     '@type': 'MusicRecording', name: s[key], url: ytUrl(s), duration: isoDur(s.dur), image: `${LIVE}ps/assets/img/covers/${s.id}.webp`, byArtist: { '@id': `${LIVE}#choir` },
   } })) };
-  write(join(DIST, 'ps', 'pages', `songs-${key}.html`), fixed(contentPage(key, { path: 'songs/', title: G.title, description: G.description.replace('{n}', n), crumb: t.nav.music, body: songsBody, ld: [tracks] })));
+  write(join(DIST, 'ps', 'pages', `songs-${key}.html`), fixed(contentPage(key, { path: 'songs/', title: G.title, description: G.description.replace('{n}', `{{PSN:all:${n}}}`), crumb: t.nav.music, body: songsBody, ld: [tracks] })));
 }
 // מפת האתר כוללת גם את עמודי החוגים והשירים
 write(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -1113,7 +1114,7 @@ for (const key of ['he', 'en']) {
   const t = dict[key]; const S = seoText[key]; const I = S.info; const L = legalText[key];
   const pre = key === 'he' ? '' : 'en/'; const home = '/' + pre;
   const fixed = (h) => (key === 'he' ? bidi(h) : h);
-  const n = songs.length;
+  const n = `{{PSN:all:${songs.length}}}`; // השרת מוסיף שירים שנוספו מאזור הניהול
   const mailShow = `mailto:${CHOIR_EMAIL_HREF}?subject=${encodeURIComponent(I.contact.showSubject)}`;
   const hrefOf = (k) => ({ join: `${home}#join`, 'mail-show': mailShow, mail: `mailto:${CHOIR_EMAIL_HREF}`, songs: `/${pre}songs/` }[k]);
 
@@ -1211,3 +1212,27 @@ write(join(DIST, '.well-known', 'mcp', 'server-card.json'), JSON.stringify({
   tools: mcpTools,
   documentation: `${LIVE}llms.txt`, website: LIVE, contact: CHOIR_EMAIL,
 }, null, 2));
+
+// תבניות לשירים שנוספים מאזור הניהול: השרת ממלא אותן ומכניס לדפים (בלי לבנות את האתר מחדש)
+const songTpl = Object.fromEntries(['he', 'en'].map((key) => {
+  const t = dict[key]; const G = seoText[key].songs; const home = key === 'he' ? '/' : '/en/';
+  return [key, {
+    featured: `<article class="featured" data-reveal>
+        <button class="featured-media" type="button" data-play="%ID%" aria-label="${esc(t.music.play)}: %TITLE%">
+          <img src="%THUMB%" alt="" width="640" height="360" loading="lazy" decoding="async">
+          <span class="featured-play">${icon('play')}</span>
+        </button>
+        <div class="featured-copy">
+          <p class="badge-new">${esc(t.music.featuredLabel)}</p>
+          <h3>%TITLE%</h3>
+          <p>%TEXT%</p>
+          <button class="btn btn-ghost" type="button" data-play="%ID%">${icon('play')}${esc(t.music.play)}</button>
+        </div>
+      </article>`,
+    lib: `<li class="song" data-cat="%CATKEY%" data-title="%TITLE%"><button class="song-btn" type="button" data-play="%ID%"><span class="song-cover"><img src="%THUMB_S%" alt="" width="360" height="203" loading="lazy" decoding="async"><span class="song-play">${icon('play')}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="badge-new">${esc(t.music.newBadge)}</span></span><span class="song-info"><span class="song-title"><span class="sr">${esc(t.music.play)}: </span>%TITLE%</span><span class="song-meta">%CAT%</span></span></button></li>`,
+    page: `<li class="cp-song"><a class="cp-song-main" href="${home}#play=%ID%"><img src="%THUMB_S%" alt="" width="160" height="90" loading="lazy" decoding="async"><span class="cp-song-text"><span class="cp-song-title">%TITLE% <b class="cp-new">${esc(G.newLabel)}</b></span><span class="cp-song-meta">%CAT%</span></span></a><a class="cp-song-yt" href="%YT%" target="_blank" rel="noopener" aria-label="%TITLE% · ${esc(G.youtube)}" title="${esc(G.youtube)}">${icon('external')}</a></li>`,
+    cats: catShort[key],
+    text: key === 'he' ? 'השיר החדש של מקהלת פרחי שמיים — עכשיו באתר.' : 'The new song from the Pirchei Shomayim Boys’ Choir — now on the site.',
+  }];
+}));
+write(join(DIST, 'ps', 'pages', 'song-tpl.json'), JSON.stringify({ ...songTpl, base: songs.map((x) => x.id) }));

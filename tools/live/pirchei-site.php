@@ -11,6 +11,7 @@ if (!defined('ABSPATH')) {
 
 const PS_CHOIR_EMAIL = 'mordi.gordon@gmail.com'; // לכאן מגיעות ההודעות על פניות חדשות (לא מוצג לציבור)
 const PS_PUBLIC_EMAIL = 'info@xn--cebeaqd7a2ak.com'; // הכתובת שההורים רואים ועונים אליה
+const PS_SONG_CATS_ALL = ['clip', 'medley', 'live', 'makhalolam', 'short'];
 const PS_BRANCHES = [
 	'ramat-eshkol' => ['he' => 'רמת אשכול · ירושלים', 'en' => 'Ramat Eshkol · Jerusalem'],
 	'neve-yaakov'  => ['he' => 'נווה יעקב · ירושלים', 'en' => 'Neve Yaakov · Jerusalem'],
@@ -111,7 +112,8 @@ function ps_send_file($file, $status = 200, $head_only = false, $type = 'text/ht
 	if (!is_readable($file)) {
 		return;
 	}
-	$etag = '"' . md5_file($file) . '"';
+	$body = ps_render_page($file);
+	$etag = '"' . md5($body) . '"';
 	http_response_code($status);
 	header('Content-Type: ' . $type);
 	if ($cache) {
@@ -124,16 +126,88 @@ function ps_send_file($file, $status = 200, $head_only = false, $type = 'text/ht
 		http_response_code(304);
 		exit;
 	}
-	header('Content-Length: ' . filesize($file));
+	header('Content-Length: ' . strlen($body));
 	if (!$head_only) {
-		readfile($file);
+		echo $body;
 	}
 	exit;
+}
+
+/* ------------------------------------------------------------------
+ * שירים שנוספו מאזור הניהול — נכנסים לדפים בזמן ההגשה (בלי לבנות את האתר מחדש):
+ * מספר השירים ({{PSN:…}}), ״השיר החדש״, ספריית השירים, עמוד השירים, והנתונים לנגן
+ * ------------------------------------------------------------------ */
+function ps_extra_songs() {
+	$list = get_option('ps_extra_songs', []);
+	return is_array($list) ? $list : [];
+}
+
+function ps_song_tpl_all() {
+	static $t = null;
+	if ($t === null) {
+		$f = PS_PAGES . 'song-tpl.json';
+		$t = is_readable($f) ? (array) json_decode((string) file_get_contents($f), true) : [];
+	}
+	return $t;
+}
+
+function ps_render_page($file) {
+	$body = (string) file_get_contents($file);
+	if (strpos($body, '{{PSN:') === false && strpos($body, '<!--PS_') === false) {
+		return $body;
+	}
+	$extra = ps_extra_songs();
+	$body = preg_replace_callback('/\{\{PSN:(\w+):(\d+)\}\}/', function ($m) use ($extra) {
+		$add = 0;
+		foreach ($extra as $s) {
+			if ($m[1] === 'all' || (isset($s['cat']) && $m[1] === $s['cat'])) { $add++; }
+		}
+		return (string) ((int) $m[2] + $add);
+	}, $body);
+	if (!$extra) {
+		return $body;
+	}
+	$name = basename($file);
+	$lang = (strpos($name, '-en.') !== false || strpos($name, 'en.') === 0) ? 'en' : 'he';
+	$all = ps_song_tpl_all();
+	$tpl = isset($all[$lang]) ? $all[$lang] : null;
+	if (!$tpl) {
+		return $body;
+	}
+	$fill = function ($t, $s) use ($tpl, $lang) {
+		$title = ($lang === 'en' && !empty($s['title_en'])) ? $s['title_en'] : $s['title'];
+		$text = ($lang === 'en' && !empty($s['text_en'])) ? $s['text_en'] : (!empty($s['text']) && $lang === 'he' ? $s['text'] : $tpl['text']);
+		$cat = isset($tpl['cats'][$s['cat']]) ? $tpl['cats'][$s['cat']] : '';
+		return strtr($t, [
+			'%ID%' => esc_attr($s['id']), '%TITLE%' => esc_html($title), '%TEXT%' => esc_html($text), '%CAT%' => esc_html($cat), '%CATKEY%' => esc_attr($s['cat']),
+			'%THUMB%' => esc_url(!empty($s['thumb']) ? $s['thumb'] : 'https://i.ytimg.com/vi/' . $s['id'] . '/hqdefault.jpg'),
+			'%THUMB_S%' => esc_url('https://i.ytimg.com/vi/' . $s['id'] . '/mqdefault.jpg'),
+			'%YT%' => esc_url(!empty($s['vertical']) ? 'https://www.youtube.com/shorts/' . $s['id'] : 'https://www.youtube.com/watch?v=' . $s['id']),
+		]);
+	};
+	// ״השיר החדש״ בראש אזור השירים — השיר האחרון שנוסף
+	$body = preg_replace_callback('/<!--PS_FEATURED-->.*?<!--\/PS_FEATURED-->/s', function () use ($fill, $tpl, $extra) {
+		return $fill($tpl['featured'], $extra[0]);
+	}, $body, 1);
+	$lib = '';
+	foreach ($extra as $s) { $lib .= $fill($tpl['lib'], $s); }
+	$body = str_replace('<!--PS_LIB-->', $lib, $body);
+	foreach (PS_SONG_CATS_ALL as $cat) {
+		$items = '';
+		foreach ($extra as $s) {
+			if ($s['cat'] === $cat) { $items .= $fill($tpl['page'], $s); }
+		}
+		$body = str_replace('<!--PS_PAGE:' . $cat . '-->', $items, $body);
+	}
+	$data = array_map(function ($s) use ($lang) {
+		return ['id' => $s['id'], 'title' => ($lang === 'en' && !empty($s['title_en'])) ? $s['title_en'] : $s['title'], 'cat' => $s['cat'], 'vertical' => !empty($s['vertical']), 'thumb' => isset($s['thumb']) ? $s['thumb'] : ''];
+	}, $extra);
+	return str_replace('<!--PS_EXTRA_DATA-->', '<script>window.PS_EXTRA_SONGS=' . wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . ';</script>', $body);
 }
 ps_serve_static();
 
 // מכאן — רק כשוורדפרס ממשיך לטעון (טפסים, כניסה, אזור הניהול). הדפים הקבועים כבר הוגשו למעלה
-foreach (['mail', 'auth', 'manage', 'mailing', 'agents'] as $ps_mod) {
+foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs'] as $ps_mod) {
 	require_once __DIR__ . '/pirchei/' . $ps_mod . '.php';
 }
 

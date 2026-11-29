@@ -4,6 +4,15 @@
   const doc = document.documentElement;
   const data = JSON.parse(document.getElementById('page-data').textContent);
   const T = data.js;
+  // שירים שנוספו מאזור הניהול (השרת מכניס אותם לדף) — הנגן מכיר אותם כמו את שאר השירים
+  data.extraThumbs = {};
+  (Array.isArray(window.PS_EXTRA_SONGS) ? window.PS_EXTRA_SONGS : []).forEach((s) => {
+    if (!s || !/^[\w-]{11}$/.test(s.id)) return;
+    data.videos[s.id] = s.title;
+    data.meta[s.id] = [s.vertical ? 'short' : s.cat, ''];
+    if (s.vertical && Array.isArray(data.vertical)) data.vertical.push(s.id);
+    data.extraThumbs[s.id] = s.thumb || `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
+  });
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
@@ -664,7 +673,7 @@
   let queue = []; let qi = 0; let lastFocus = null;
   const coverFor = (id) => (shortIds.has(id) ? `img/shorts/${id}.webp` : `img/covers/${id}.webp`);
   const assetBase = data.assetBase;
-  const thumbs = {}; // תכנים לרשומים: תמונה מהסרטון עצמו
+  const thumbs = { ...data.extraThumbs }; // תכנים לרשומים ושירים חדשים: תמונה מהסרטון עצמו
   function load(id) {
     const vertical = shortIds.has(id);
     frame.classList.toggle('is-vertical', vertical);
