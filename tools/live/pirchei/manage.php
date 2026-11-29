@@ -77,6 +77,7 @@ function ps_admin_inquiry_row($p) {
 		'child' => (string) $m('child'), 'age' => (int) $m('age'), 'cheder' => (string) $m('cheder'), 'grade' => (string) $m('grade'),
 		'notes' => (string) $m('notes'), 'topics' => is_array($topics) ? $topics : [], 'lang' => (string) $m('lang'), 'mailed' => (bool) $m('mailed'),
 		'status' => in_array($m('status'), PS_STATUSES, true) ? $m('status') : 'new', 'note' => (string) $m('note'),
+		'source' => $m('source') ? (string) $m('source') : 'form',
 	];
 }
 
@@ -114,6 +115,9 @@ function ps_admin_inquiry(WP_REST_Request $req) {
 		wp_trash_post($id);
 		return ps_admin_ok();
 	}
+	if (isset($p['fields']) && is_array($p['fields'])) {
+		return ps_admin_inquiry_edit($id, $p['fields']); // עריכת הפרטים — lists.php
+	}
 	if (isset($p['status']) && in_array($p['status'], PS_STATUSES, true)) {
 		update_post_meta($id, '_ps_status', $p['status']);
 	}
@@ -130,6 +134,7 @@ function ps_admin_subscriber(WP_REST_Request $req) {
 	}
 	$p = (array) $req->get_json_params();
 	if (!empty($p['delete'])) {
+		ps_suppress(get_post_meta($id, '_ps_email', true)); // שייבוא של רשימה ישנה לא יחזיר אותו
 		wp_delete_post($id, true); // הסרה מלאה — מי שביקש להסיר את עצמו
 	}
 	return ps_admin_ok();

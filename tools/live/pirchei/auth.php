@@ -137,6 +137,7 @@ function ps_verify_subscriber_email($email) {
 	if ($s && !get_post_meta($s[0], '_ps_verified', true)) {
 		update_post_meta($s[0], '_ps_verified', 1);
 		update_post_meta($s[0], '_ps_verified_at', current_time('mysql'));
+		ps_suppress($email, false); // נרשם שוב בעצמו
 	}
 }
 

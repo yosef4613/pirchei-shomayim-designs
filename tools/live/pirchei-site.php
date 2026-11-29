@@ -102,10 +102,16 @@ function ps_site_config() {
 	return $c;
 }
 
-/** לאן נשלחת ההתראה על פנייה חדשה */
-function ps_notify_email() {
+/** לאן נשלחת ההתראה על פנייה חדשה — כתובת אחת או כמה (רשימה, או מופרדות בפסיק) */
+function ps_notify_list() {
 	$c = ps_site_config();
-	return (!empty($c['notify']) && is_email($c['notify'])) ? $c['notify'] : PS_CHOIR_EMAIL;
+	$v = isset($c['notify']) ? $c['notify'] : '';
+	$list = array_values(array_unique(array_filter(array_map('trim', is_array($v) ? $v : explode(',', (string) $v)), 'is_email')));
+	return $list ? $list : [PS_CHOIR_EMAIL];
+}
+
+function ps_notify_email() {
+	return implode(', ', ps_notify_list());
 }
 
 function ps_send_file($file, $status = 200, $head_only = false, $type = 'text/html; charset=UTF-8', $cache = true) {
@@ -207,7 +213,7 @@ function ps_render_page($file) {
 ps_serve_static();
 
 // מכאן — רק כשוורדפרס ממשיך לטעון (טפסים, כניסה, אזור הניהול). הדפים הקבועים כבר הוגשו למעלה
-foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs'] as $ps_mod) {
+foreach (['mail', 'auth', 'manage', 'mailing', 'agents', 'songs', 'lists'] as $ps_mod) {
 	require_once __DIR__ . '/pirchei/' . $ps_mod . '.php';
 }
 
@@ -460,7 +466,13 @@ function ps_rest_inquiry(WP_REST_Request $req) {
 	if ($d['notes'] !== '') { $rows[] = ['הערות', $d['notes']]; }
 	if ($d['topics']) { $rows[] = ['עדכונים שביקשו', ps_meta_value($id, 'topics')]; }
 	if ($lang === 'en') { $rows[] = ['שפת האתר', 'אנגלית']; }
-	$mailed = ps_send_mail(ps_notify_email(), $test . 'פנייה חדשה לחוג ' . $branch_he . ': ' . $kid . ' (' . $d['age'] . ')', 'he', [
+	// פנייה רגילה — לכל מי שמקבל התראות. פניית בדיקה — רק למי שבודק (שלא יגיעו בדיקות לכולם)
+	$notify_to = ps_notify_list();
+	if ($test) {
+		$tester = function_exists('ps_cookie_user') ? ps_cookie_user() : 0;
+		$notify_to = ($tester && ps_is_manager(get_userdata($tester))) ? [get_userdata($tester)->user_email] : array_slice($notify_to, 0, 1);
+	}
+	$mailed = ps_send_mail($notify_to, $test . 'פנייה חדשה לחוג ' . $branch_he . ': ' . $kid . ' (' . $d['age'] . ')', 'he', [
 		'kicker' => 'פנייה חדשה מהאתר' . ($test ? ' · בדיקה' : ''),
 		'title' => $kid . ' (' . $d['age'] . ') · ' . $branch_he,
 		'paras' => ['״השב״ במייל הזה עונה ישר להורה.'],
@@ -592,6 +604,7 @@ function ps_do_confirm($id, $token) {
 			if (!get_post_meta($id, '_ps_verified', true)) {
 				update_post_meta($id, '_ps_verified', 1);
 				update_post_meta($id, '_ps_verified_at', current_time('mysql'));
+				ps_suppress(get_post_meta($id, '_ps_email', true), false); // נרשם שוב בעצמו
 				$uid = ps_member_for_email((string) get_post_meta($id, '_ps_email', true), (string) get_post_meta($id, '_ps_name', true));
 				if ($uid && !user_can($uid, 'edit_posts')) {
 					ps_login_session($uid);
@@ -637,9 +650,9 @@ add_action('template_redirect', function () {
 		exit;
 	}
 	$u = wp_get_current_user();
-	$cfg = ['email' => $u->user_email, 'name' => $u->display_name, 'notify' => ps_notify_email(), 'lang' => strpos($path, '/en/') === 0 ? 'en' : 'he'];
+	$cfg = ['email' => $u->user_email, 'name' => $u->display_name, 'notify' => $u->user_email, 'lang' => strpos($path, '/en/') === 0 ? 'en' : 'he'];
 	$inject = '<script>window.PS_ADMIN=' . wp_json_encode($cfg) . ';</script><script src="/ps/assets/admin-test.js?v=2" defer></script>';
-	$html = str_replace('</body>', $inject . '</body>', (string) file_get_contents(PS_PAGES . $map[$path]));
+	$html = str_replace('</body>', $inject . '</body>', ps_render_page(PS_PAGES . $map[$path])); // עם מספר השירים והשירים החדשים, כמו לכל מבקר
 	nocache_headers();
 	header('Cache-Control: private, no-store, max-age=0');
 	header('Content-Type: text/html; charset=UTF-8');

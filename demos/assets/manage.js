@@ -12,7 +12,8 @@
   const STATUSES = [['new', 'חדשה'], ['contacted', 'נוצר קשר'], ['audition', 'נקבע מבדק'], ['accepted', 'התקבל לחוג'], ['declined', 'לא התאים']];
   const statusLabel = Object.fromEntries(STATUSES);
   const TOPICS = { songs: 'שירים חדשים', classes: 'פתיחת רישום', shows: 'הופעות' };
-  const SOURCES = { class: 'טופס החוגים', club: 'הרשמה לעדכונים' };
+  const SOURCES = { class: 'טופס החוגים', club: 'הרשמה לעדכונים', manual: 'נוסף מהניהול', import: 'מרשימה' };
+  const KID_SOURCES = { form: 'טופס באתר', manual: 'נוסף ידנית', import: 'מרשימה' };
 
   const toastEl = $('.toast'); let toastT;
   const toast = (msg) => { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 2800); };
@@ -170,17 +171,17 @@
       const [bn, bc] = BRANCHES[x.branch] || [x.branch, ''];
       const tel = String(x.phone || '').replace(/[^\d+]/g, '');
       return `<tr class="${x.status === 'new' ? 'is-new' : ''}" data-id="${x.id}">
-        <td data-label="תאריך">${esc(fmtDate(x.date))}${x.mailed ? '' : '<div class="mail-flag">המייל לא נשלח</div>'}</td>
-        <td data-label="הורה"><div class="cell-main">${esc(x.parent)}${x.status === 'new' ? '<span class="tag-new">חדש</span>' : ''}${x.test ? '<span class="tag-test">בדיקה</span>' : ''}${x.lang === 'en' ? '<span class="tag-en">EN</span>' : ''}</div>
-          <div class="cell-sub"><a href="tel:${esc(tel)}" dir="ltr">${icon('phone')}${esc(x.phone)}</a><a href="mailto:${esc(x.email)}" dir="ltr">${icon('mail')}${esc(x.email)}</a></div></td>
-        <td data-label="ילד"><div class="cell-main">${x.child ? `${esc(x.child)}, ${esc(x.age)}` : `בן ${esc(x.age)}`}</div>${x.cheder || x.grade ? `<div class="cell-sub"><span>${esc([x.cheder, x.grade ? 'כיתה ' + x.grade : ''].filter(Boolean).join(' · '))}</span></div>` : ''}
+        <td data-label="תאריך">${esc(fmtDate(x.date))}${x.mailed || (x.source && x.source !== 'form') ? '' : '<div class="mail-flag">המייל לא נשלח</div>'}</td>
+        <td data-label="הורה"><div class="cell-main">${esc(x.parent || '—')}${x.status === 'new' ? '<span class="tag-new">חדש</span>' : ''}${x.test ? '<span class="tag-test">בדיקה</span>' : ''}${x.lang === 'en' ? '<span class="tag-en">EN</span>' : ''}${x.source === 'manual' || x.source === 'import' ? `<span class="tag-src">${KID_SOURCES[x.source]}</span>` : ''}</div>
+          <div class="cell-sub">${tel ? `<a href="tel:${esc(tel)}" dir="ltr">${icon('phone')}${esc(x.phone)}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" dir="ltr">${icon('mail')}${esc(x.email)}</a>` : ''}</div></td>
+        <td data-label="ילד"><div class="cell-main">${x.child ? `${esc(x.child)}${x.age ? ', ' + esc(x.age) : ''}` : x.age ? `בן ${esc(x.age)}` : '—'}</div>${x.cheder || x.grade ? `<div class="cell-sub"><span>${esc([x.cheder, x.grade ? 'כיתה ' + x.grade : ''].filter(Boolean).join(' · '))}</span></div>` : ''}
           ${x.notes ? `<p class="parent-note">״${esc(x.notes)}״</p>` : ''}</td>
         <td data-label="חוג"><div class="cell-main">${esc(bn)}</div><div class="cell-sub"><span>${esc(bc)}</span></div></td>
         <td data-label="סטטוס"><label class="sr" for="st-${x.id}">סטטוס הפנייה של ${esc(x.parent)}</label>
           <select class="status-sel" id="st-${x.id}" data-status-for="${x.id}" data-s="${x.status}">${STATUSES.map(([k, v]) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></td>
         <td data-label="הערה פנימית"><label class="sr" for="nt-${x.id}">הערה פנימית על ${esc(x.parent)}</label>
           <textarea class="note-in" id="nt-${x.id}" rows="1" data-note-for="${x.id}" placeholder="למשל: מבדק ביום ג׳">${esc(x.note)}</textarea></td>
-        <td class="cell-act"><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת הפנייה של ${esc(x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></td>
+        <td class="cell-act"><div class="acts"><button type="button" class="row-edit" data-edit-inq="${x.id}" aria-label="עריכת הפרטים של ${esc(x.child || x.parent)}" title="עריכת פרטים">${icon('edit')}</button><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת הפנייה של ${esc(x.child || x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></div></td>
       </tr>`;
     }).join('');
   }
@@ -203,9 +204,11 @@
     }
   });
   rowsEl.addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-edit-inq]');
+    if (ed) { const x = findInq(ed.dataset.editInq); if (x) openKid(x); return; }
     const b = e.target.closest('[data-del-inq]'); if (!b) return;
     const x = findInq(b.dataset.delInq);
-    if (!confirm(`להעביר לפח את הפנייה של ${x.parent} (${x.child})?\nאפשר לשחזר אותה מהפח בוורדפרס.`)) return;
+    if (!confirm(`להעביר לפח את ${[x.child, x.parent].filter(Boolean).join(' / ')}?\nאפשר לשחזר מהפח בוורדפרס.`)) return;
     try { await api('admin/inquiry/' + x.id, { delete: true }); D.inquiries = D.inquiries.filter((y) => y !== x); renderInquiries(); toast('הפנייה הועברה לפח'); }
     catch (err) { toast('המחיקה לא הצליחה. נסו שוב.'); }
   });
@@ -218,8 +221,8 @@
   [q, fBranch, fStatus, fHideTest].forEach((el) => el.addEventListener(el.type === 'search' ? 'input' : 'change', renderInquiries));
   $$('[data-status-card]').forEach((c) => c.addEventListener('click', () => { fStatus.value = fStatus.value === c.dataset.statusCard ? '' : c.dataset.statusCard; renderInquiries(); }));
   $('[data-export]').addEventListener('click', () => {
-    const head = ['תאריך', 'שם ההורה', 'טלפון', 'מייל', 'שם הילד', 'גיל', 'תלמוד תורה', 'כיתה', 'חוג', 'סטטוס', 'הערה פנימית', 'הערות ההורה', 'בדיקה'];
-    download(`פניות-לחוגים-${today()}.csv`, csv([head, ...current.map((x) => [fmtDate(x.date), x.parent, x.phone, x.email, x.child, x.age, x.cheder, x.grade, (BRANCHES[x.branch] || [x.branch]).join(' · '), statusLabel[x.status], x.note, x.notes, x.test ? 'כן' : ''])]));
+    const head = ['תאריך', 'שם ההורה', 'טלפון', 'מייל', 'שם הילד', 'גיל', 'תלמוד תורה', 'כיתה', 'חוג', 'סטטוס', 'הערה פנימית', 'הערות', 'מקור', 'בדיקה'];
+    download(`פניות-לחוגים-${today()}.csv`, csv([head, ...current.map((x) => [fmtDate(x.date), x.parent, x.phone, x.email, x.child, x.age || '', x.cheder, x.grade, (BRANCHES[x.branch] || [x.branch]).join(' · '), statusLabel[x.status], x.note, x.notes, KID_SOURCES[x.source] || '', x.test ? 'כן' : ''])]));
   });
 
   /* ---------- עדכונים במייל ---------- */
@@ -239,7 +242,7 @@
       <td data-label="שם ומייל"><div class="cell-main">${esc(s.name || '—')}${s.test ? '<span class="tag-test">בדיקה</span>' : ''}${s.lang === 'en' ? '<span class="tag-en">EN</span>' : ''}</div><div class="cell-sub"><a href="mailto:${esc(s.email)}" dir="ltr">${icon('mail')}${esc(s.email)}</a></div></td>
       <td data-label="נושאים"><div class="chips-row">${s.topics.map((t) => `<span class="mini-chip">${esc(TOPICS[t] || t)}</span>`).join('')}</div></td>
       <td data-label="מקור">${esc(SOURCES[s.source] || s.source)}</td>
-      <td data-label="מצב">${s.verified ? '<span class="state ok">אישר במייל</span>' : '<span class="state wait">ממתין לאישור</span>'}</td>
+      <td data-label="מצב">${s.verified ? `<span class="state ok">${s.source === 'manual' || s.source === 'import' ? 'מאושר' : 'אישר במייל'}</span>` : '<span class="state wait">ממתין לאישור</span>'}</td>
       <td class="cell-act"><button type="button" class="row-del" data-del-sub="${s.id}" aria-label="הסרת ${esc(s.email)} מהעדכונים" title="הסרה מהעדכונים">${icon('trash')}</button></td>
     </tr>`).join('');
   }
@@ -618,6 +621,444 @@
     if (!confirm(`להסיר את ״${x.title}״ מהאתר?`)) return;
     try { await api('admin/song/' + x.post, { delete: true }); D.songs = D.songs.filter((s) => s !== x); renderSongs(); toast('השיר הוסר מהאתר'); }
     catch (err) { toast('ההסרה לא הצליחה.'); }
+  });
+
+  /* ---------- קריאת קובץ אקסל (xlsx) או CSV בדפדפן — בלי ספריות חיצוניות ---------- */
+  async function unzipEntries(buf) {
+    const dv = new DataView(buf); const u8 = new Uint8Array(buf); const dec = new TextDecoder();
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+    if (eocd < 0) throw new Error('zip');
+    const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+    const files = {};
+    for (let n = 0; n < count && p + 46 <= buf.byteLength; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const nlen = dv.getUint16(p + 28, true); const elen = dv.getUint16(p + 30, true); const clen = dv.getUint16(p + 32, true);
+      files[dec.decode(u8.subarray(p + 46, p + 46 + nlen))] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nlen + elen + clen;
+    }
+    return async (name) => {
+      const f = files[name]; if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(start, start + f.size);
+      if (f.method === 0) return dec.decode(data);
+      if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('zip');
+      return dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    };
+  }
+  const colIdx = (ref) => { const m = /^([A-Z]+)/.exec(ref || ''); if (!m) return -1; let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  async function readXlsx(buf) {
+    const get = await unzipEntries(buf);
+    const xml = async (name) => { const t = await get(name); return t == null ? null : new DOMParser().parseFromString(t, 'application/xml'); };
+    const tags = (el, n) => Array.from(el.getElementsByTagNameNS('*', n));
+    const ss = [];
+    const sst = await xml('xl/sharedStrings.xml');
+    if (sst) tags(sst, 'si').forEach((si) => ss.push(tags(si, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join('')));
+    const wb = await xml('xl/workbook.xml'); const rels = await xml('xl/_rels/workbook.xml.rels');
+    const target = {};
+    if (rels) tags(rels, 'Relationship').forEach((r) => { target[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    let list = wb ? tags(wb, 'sheet').map((x) => ({ name: x.getAttribute('name') || '', path: target[x.getAttributeNS(RNS, 'id') || x.getAttribute('r:id')] || '' })) : [];
+    if (!list.length) list = [{ name: '', path: 'worksheets/sheet1.xml' }];
+    const sheets = [];
+    for (const sh of list) {
+      if (!sh.path) continue;
+      const path = sh.path.startsWith('/') ? sh.path.slice(1) : sh.path.startsWith('xl/') ? sh.path : 'xl/' + sh.path;
+      const doc = await xml(path); if (!doc) continue;
+      const rows = [];
+      tags(doc, 'row').forEach((r, ri) => {
+        const rn = parseInt(r.getAttribute('r'), 10); const idx = (rn > 0 ? rn : ri + 1) - 1;
+        if (idx > 20000) return;
+        const out = [];
+        tags(r, 'c').forEach((c, ci) => {
+          let k = colIdx(c.getAttribute('r')); if (k < 0) k = ci; if (k > 200) return;
+          const t = c.getAttribute('t'); const v = tags(c, 'v')[0];
+          let val = '';
+          if (t === 's') val = v ? ss[+v.textContent] || '' : '';
+          else if (t === 'inlineStr') val = tags(c, 't').map((x) => x.textContent).join('');
+          else if (t === 'b') val = v && v.textContent === '1' ? 'TRUE' : 'FALSE';
+          else val = v ? v.textContent : '';
+          out[k] = String(val).trim();
+        });
+        rows[idx] = Array.from(out, (x) => x || '');
+      });
+      sheets.push({ name: sh.name, rows: Array.from(rows, (r) => r || []) });
+    }
+    if (!sheets.length) throw new Error('empty');
+    return sheets;
+  }
+  function readCsv(buf) {
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('windows-1255').decode(buf); } // אקסל בעברית שומר CSV בקידוד הישן
+    text = text.replace(/^﻿/, '');
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const cnt = (ch) => first.split(ch).length - 1;
+    const sep = cnt('\t') > cnt(',') && cnt('\t') >= cnt(';') ? '\t' : cnt(';') > cnt(',') ? ';' : ',';
+    const rows = []; let row = []; let cell = ''; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"' && cell === '') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map((r) => r.map((v) => v.trim()));
+  }
+  async function readTable(file) {
+    if (file.size > 8 * 1024 * 1024) throw new Error('big');
+    const buf = await file.arrayBuffer();
+    const h = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+    if (h[0] === 0x50 && h[1] === 0x4b) return readXlsx(buf);
+    if (h[0] === 0xd0 && h[1] === 0xcf) throw new Error('xls');
+    return [{ name: '', rows: readCsv(buf) }];
+  }
+  const fileError = (ex) => ex.message === 'xls' ? 'זה קובץ אקסל בפורמט הישן (‎.xls). פתחו אותו באקסל ← ״שמירה בשם״ ← ״חוברת עבודה של Excel (‎.xlsx)״, ובחרו אותו שוב.'
+    : ex.message === 'big' ? 'הקובץ גדול מדי (עד 8MB).' : ex.message === 'empty' ? 'לא מצאנו שורות בקובץ.' : 'לא הצלחנו לקרוא את הקובץ. שמרו אותו מחדש כ־xlsx או CSV ונסו שוב.';
+
+  /* ---------- חלונות ---------- */
+  document.addEventListener('click', (e) => { const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(); });
+  const EMAIL1 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const isPhone = (v) => /^[\d\s\-+().\/]+$/.test(v) && v.replace(/\D/g, '').length >= 9;
+  const lostZero = (d) => (d.length === 9 && d[0] !== '0') || (d.length === 8 && '23489'.includes(d[0])); // אקסל מוחק את האפס שבהתחלה
+  const digits10 = (v) => { let p = String(v || '').replace(/\D/g, ''); if (p.startsWith('972') && p.length >= 11) p = '0' + p.slice(3); if (lostZero(p)) p = '0' + p; return p.slice(0, 10); };
+  const fixPhone = (v) => {
+    let d = String(v).replace(/\D/g, ''); if (d.startsWith('972') && d.length >= 11) d = '0' + d.slice(3); if (lostZero(d)) d = '0' + d;
+    if (d.length === 10 && d.startsWith('05')) return d.slice(0, 3) + '-' + d.slice(3);
+    if (d.length === 9 && d[0] === '0') return d.slice(0, 2) + '-' + d.slice(2);
+    return String(v).trim();
+  };
+  const nameKey = (s) => String(s || '').toLowerCase().replace(/[\s'"׳״`.\-]+/g, '');
+  const kidKey = (x) => { const p = digits10(x.phone); return `${x.branch}|${p}|${nameKey(x.child)}|${p ? '' : nameKey(x.parent)}`; };
+  const matchBranch = (t) => {
+    const v = String(t || '').replace(/["'׳״`]/g, '').replace(/\s+/g, ' ').trim();
+    if (/אשכול|eshkol/i.test(v)) return 'ramat-eshkol';
+    if (/נוו?ה ?יעקב|neve/i.test(v)) return 'neve-yaakov';
+    if (/רמה ?א(?![א-ת])|ramah? ?a\b/i.test(v)) return 'ramah-a';
+    if (/רמה ?ד(?![א-ת])|ramah? ?d\b/i.test(v)) return 'ramah-d';
+    return '';
+  };
+  const branchOptions = () => Object.entries(BRANCHES).map(([id, [n, c]]) => `<option value="${id}">${esc(n)} · ${esc(c)}</option>`).join('');
+
+  /* ---------- הוספת ילד / עריכת פרטים ---------- */
+  const kidDlg = $('[data-kid-dlg]'); const kf = $('[data-kid-form]'); const kMsg = $('[data-kid-msg]');
+  const KID_KEYS = ['branch', 'child', 'age', 'parent', 'phone', 'email', 'cheder', 'grade', 'notes'];
+  kf.elements.branch.insertAdjacentHTML('beforeend', branchOptions());
+  kf.elements.status.innerHTML = STATUSES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  let kidEditing = null;
+  function openKid(x) {
+    kidEditing = x || null; kf.reset(); kMsg.textContent = ''; kMsg.classList.remove('is-error');
+    $$('[aria-invalid]', kf).forEach((el) => el.removeAttribute('aria-invalid'));
+    $('[data-kid-title]').textContent = x ? 'עריכת פרטים' : 'הוספת ילד לחוג';
+    $('[data-kid-sub]').textContent = x ? 'הסטטוס וההערה הפנימית נערכים ישר בטבלה.' : 'למשל מי שנרשם בטלפון. לא נשלח מייל להורים.';
+    $$('[data-kid-new]', kf).forEach((el) => { el.hidden = !!x; });
+    $('[data-kid-submit]').textContent = x ? 'שמירה' : 'הוספה';
+    if (x) KID_KEYS.forEach((k) => { kf.elements[k].value = x[k] == null || x[k] === 0 ? '' : x[k]; });
+    else { kf.elements.status.value = 'accepted'; kf.elements.branch.value = fBranch.value || ''; }
+    kidDlg.showModal();
+    (kf.elements.branch.value ? kf.elements.child : kf.elements.branch).focus();
+  }
+  $('[data-kid-add]').addEventListener('click', () => openKid(null));
+  kf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = kf.elements; const d = {};
+    KID_KEYS.forEach((k) => { d[k] = f[k].value.trim(); });
+    $$('[aria-invalid]', kf).forEach((el) => el.removeAttribute('aria-invalid'));
+    const bad = (el, msg) => { el.setAttribute('aria-invalid', 'true'); el.focus(); kMsg.classList.add('is-error'); kMsg.textContent = msg; };
+    if (!d.branch) return bad(f.branch, 'בחרו חוג.');
+    if (!d.child && !d.parent) return bad(f.child, 'צריך לפחות את השם של הילד או של ההורה.');
+    if (d.age && !(+d.age >= 3 && +d.age <= 18)) return bad(f.age, 'גיל בין 3 ל־18 (או להשאיר ריק).');
+    if (d.phone && d.phone.replace(/\D/g, '').length < 9) return bad(f.phone, 'מספר הטלפון לא נראה שלם.');
+    if (d.email && !EMAIL1.test(d.email)) return bad(f.email, 'כתובת המייל לא תקינה.');
+    kMsg.classList.remove('is-error'); kMsg.textContent = 'שומר…';
+    const btn = $('[data-kid-submit]'); btn.disabled = true;
+    try {
+      if (kidEditing) {
+        const r = await api('admin/inquiry/' + kidEditing.id, { fields: d });
+        Object.assign(kidEditing, r.item); toast('הפרטים נשמרו');
+      } else {
+        const body = { ...d, status: f.status.value, note: f.note.value.trim() };
+        let r;
+        try { r = await api('admin/inquiry', body); } catch (err) {
+          if (err.message !== 'exists') throw err;
+          if (!confirm('ילד עם אותו שם ואותו טלפון כבר רשום בחוג הזה. להוסיף בכל זאת?')) { kMsg.textContent = ''; return; }
+          r = await api('admin/inquiry', { ...body, force: true });
+        }
+        D.inquiries = [r.item, ...D.inquiries];
+        toast(`${r.item.child || r.item.parent} נוסף לחוג`);
+      }
+      renderInquiries(); kidDlg.close();
+    } catch (err) {
+      const er = (err.data && err.data.errors) || {};
+      kMsg.classList.add('is-error');
+      kMsg.textContent = er.branch ? 'בחרו חוג.' : er.child ? 'צריך את השם של הילד או של ההורה.' : er.email ? 'כתובת המייל לא תקינה.' : er.phone ? 'מספר הטלפון לא תקין.' : er.age ? 'הגיל לא תקין.' : 'השמירה לא הצליחה. נסו שוב.';
+    } finally { btn.disabled = false; }
+  });
+
+  /* ---------- ייבוא רשימת ילדים מאקסל ---------- */
+  const KID_FIELDS = [['', 'לא לייבא'], ['child', 'שם הילד'], ['family', 'שם משפחה (מצטרף לשם הילד)'], ['parent', 'שם ההורה'], ['phone', 'טלפון'], ['email', 'מייל'], ['age', 'גיל'], ['cheder', 'תלמוד תורה'], ['grade', 'כיתה'], ['branch', 'חוג'], ['notes', 'הערות']];
+  const GUESS = [
+    ['email', /מייל|דוא"?ל|דוא״ל|e-?mail|^mail/i],
+    ['phone', /טלפון|^טל|נייד|פלאפון|סלולר|phone|mobile|^tel/i],
+    ['family', /משפחה|family|last ?name|surname/i],
+    ['parent', /הורה|^אב$|אבא|שם ה?אב|^האב|^אם$|שם האם|parent|father|mother/i],
+    ['age', /גיל|^age/i],
+    ['cheder', /חיידר|חדר|ת"ת|ת״ת|תלמוד|מוסד|בית ?ספר|school/i],
+    ['grade', /כיתה|שכבה|grade/i],
+    ['branch', /חוג|סניף|שכונה|מקהלה|קבוצה|מיקום|branch/i],
+    ['child', /ילד|תלמיד|חניך|שם פרטי|^שם$|^שם מלא$|^name$|first ?name|full ?name|child|student/i],
+    ['notes', /הער|note|כתובת|עיר|לידה|address|city/i],
+  ];
+  const impDlg = $('[data-imp-dlg]'); const impFile = $('[data-imp-file]'); const impErr = $('[data-imp-err]'); const impMsg = $('[data-imp-msg]');
+  const impBranch = $('[data-imp-branch]'); const impStatus = $('[data-imp-status]'); const impSheet = $('[data-imp-sheet]'); const impGo = $('[data-imp-go]');
+  impStatus.innerHTML = STATUSES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(''); impStatus.value = 'accepted';
+  const imp = { sheets: [], file: '', headers: [], headerRow: false, data: [], rowNums: [], map: [], items: [] };
+  const impStep = (n) => $$('[data-imp-step]', impDlg).forEach((el) => { el.hidden = el.dataset.impStep !== String(n); });
+  $('[data-imp-open]').addEventListener('click', () => { impStep(1); impFile.value = ''; impErr.textContent = ''; impDlg.showModal(); });
+  $('[data-imp-back]').addEventListener('click', () => { impStep(1); impFile.value = ''; impErr.textContent = ''; impFile.focus(); });
+  $('[data-imp-sample]').addEventListener('click', () => download('רשימת-חוג-לדוגמה.csv', csv([
+    ['שם הילד', 'שם משפחה', 'גיל', 'שם ההורה', 'טלפון', 'מייל', 'תלמוד תורה', 'כיתה', 'חוג', 'הערות'],
+    ['משה', 'כהן', '9', 'אברהם כהן', '050-1234567', '', '', 'ג׳', 'רמת אשכול', ''],
+    ['יעקב', 'לוי', '10', 'יצחק לוי', '052-7654321', 'levi@example.com', '', 'ד׳', 'רמת אשכול', '']])));
+  function guessMap(headers, data, isHeader) {
+    const used = new Set(); const multi = new Set(['child', 'family', 'phone', 'notes']);
+    return headers.map((h, k) => {
+      let f = '';
+      if (isHeader) { const g = GUESS.find(([, re]) => re.test(String(h).trim())); f = g ? g[0] : ''; }
+      if (!f) {
+        const s = data.slice(0, 30).map((r) => String(r[k] || '').trim()).filter(Boolean);
+        if (!s.length) return '';
+        const share = (fn) => s.filter(fn).length / s.length;
+        if (share((v) => EMAIL1.test(v)) > 0.5) f = 'email';
+        else if (share(isPhone) > 0.5) f = 'phone';
+        else if (!isHeader && share((v) => /^\d{1,2}$/.test(v) && +v >= 3 && +v <= 18) > 0.8) f = 'age';
+        else if (!isHeader && !used.has('child') && share((v) => /[א-תA-Za-z]/.test(v)) > 0.8) f = 'child';
+      }
+      if (f && !multi.has(f) && used.has(f)) f = isHeader ? 'notes' : '';
+      if (f) used.add(f);
+      return f;
+    });
+  }
+  function impBranchOptions() {
+    const hasCol = imp.map.includes('branch'); const prev = impBranch.value;
+    impBranch.innerHTML = (hasCol ? '<option value="@col">לפי עמודת ״חוג״ בקובץ</option>' : '<option value="">בחרו חוג…</option>') + branchOptions();
+    const sheetName = (imp.sheets[+impSheet.value || 0] || {}).name;
+    impBranch.value = prev && (prev !== '@col' || hasCol) ? prev : hasCol ? '@col' : matchBranch(sheetName) || matchBranch(imp.file) || fBranch.value || '';
+  }
+  function impUseSheet(i) {
+    const rows = imp.sheets[i].rows;
+    let h = rows.findIndex((r) => r.some(Boolean)); if (h < 0) h = 0;
+    const first = rows[h] || [];
+    const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
+    const isHeader = !first.some((v) => EMAIL1.test(v) || isPhone(v)) && first.some((v) => v && GUESS.some(([, re]) => re.test(v.trim())));
+    imp.headerRow = isHeader;
+    imp.headers = Array.from({ length: width }, (_, k) => (isHeader && first[k]) || `עמודה ${k + 1}`);
+    const start = isHeader ? h + 1 : h;
+    imp.data = []; imp.rowNums = [];
+    rows.slice(start).forEach((r, k) => { if (r.some(Boolean)) { imp.data.push(r); imp.rowNums.push(start + k + 1); } });
+    imp.map = guessMap(imp.headers, imp.data, isHeader);
+    impBranch.value = '';
+    impBranchOptions();
+    $('[data-imp-fileline]').textContent = `${imp.file}${imp.sheets[i].name && imp.sheets.length > 1 ? ' · ' + imp.sheets[i].name : ''} · ${imp.data.length} שורות${isHeader ? '' : ' · בלי שורת כותרות — בדקו את ההתאמה למטה'}`;
+    renderImpMap(); impBuild();
+  }
+  function renderImpMap() {
+    $('[data-imp-map]').innerHTML = imp.headers.map((h, k) => {
+      const s = imp.data.slice(0, 3).map((r) => r[k]).filter(Boolean).join(' · ');
+      return `<tr class="${imp.map[k] ? '' : 'is-off'}"><td class="col-name"><b>${esc(h)}</b><small>${s ? esc(s) : 'ריק'}</small></td>
+        <td class="col-pick"><label class="sr" for="map-${k}">מה יש בעמודה ${esc(h)}</label><select id="map-${k}" data-map-col="${k}">${KID_FIELDS.map(([v, l]) => `<option value="${v}"${v === imp.map[k] ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></td></tr>`;
+    }).join('');
+  }
+  function impBuild() {
+    const have = new Set(D.inquiries.map(kidKey)); const seen = new Set();
+    let ok = 0; let dup = 0; let skip = 0;
+    const rows = imp.data.map((r, n) => {
+      const o = { child: [], family: [], parent: '', phone: [], email: '', age: '', cheder: '', grade: '', branch: '', notes: [] };
+      imp.map.forEach((f, i) => {
+        const v = String(r[i] == null ? '' : r[i]).trim(); if (!v || !f) return;
+        if (f === 'child' || f === 'family' || f === 'phone') o[f].push(v);
+        else if (f === 'notes') o.notes.push(imp.headerRow ? `${imp.headers[i]}: ${v}` : v);
+        else if (!o[f]) o[f] = v;
+      });
+      const age = parseInt(o.age, 10); const ageOk = age >= 3 && age <= 18;
+      if (o.age && !ageOk) o.notes.push(`גיל: ${o.age}`);
+      let email = o.email.toLowerCase();
+      if (email && !EMAIL1.test(email)) { o.notes.push(`מייל: ${o.email}`); email = ''; }
+      const item = { row: imp.rowNums[n], branch: impBranch.value === '@col' ? matchBranch(o.branch) : impBranch.value, child: [...o.child, ...o.family].join(' '), parent: o.parent,
+        phone: o.phone.map(fixPhone).join(' / '), email, age: ageOk ? age : '', cheder: o.cheder, grade: o.grade, notes: o.notes.join(' · ') };
+      let why = '';
+      if (!item.child && !item.parent) why = 'אין שם';
+      else if (!item.branch) why = impBranch.value === '@col' ? `חוג לא מזוהה${o.branch ? ': ' + o.branch : ''}` : 'לא נבחר חוג';
+      else { const k = kidKey(item); if (have.has(k) || seen.has(k)) why = 'dup'; else seen.add(k); }
+      if (!why) ok++; else if (why === 'dup') dup++; else skip++;
+      return { item, why };
+    });
+    imp.items = rows.filter((x) => !x.why).map((x) => x.item);
+    $('[data-imp-count]').textContent = `· ${ok} ייכנסו${dup ? ` · ${dup} כבר רשומים (ידלגו)` : ''}${skip ? ` · ${skip} ידלגו` : ''}`;
+    const head = ['שורה', 'חוג', 'שם הילד', 'גיל', 'הורה', 'טלפון', 'מייל', 'תלמוד תורה', 'כיתה', 'הערות', ''];
+    const bn = (id) => (BRANCHES[id] || [''])[0];
+    $('[data-imp-prev]').innerHTML = `<thead><tr>${head.map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 60).map(({ item: x, why }) => `<tr class="${why === 'dup' ? 'is-dup' : why ? 'is-skip' : ''}"><td>${x.row}</td><td>${esc(bn(x.branch))}</td><td>${esc(x.child)}</td><td>${esc(x.age)}</td><td>${esc(x.parent)}</td><td dir="ltr">${esc(x.phone)}</td><td dir="ltr">${esc(x.email)}</td><td>${esc(x.cheder)}</td><td>${esc(x.grade)}</td><td>${esc(x.notes)}</td><td><span class="why">${why === 'dup' ? 'כבר רשום' : esc(why)}</span></td></tr>`).join('')}${rows.length > 60 ? `<tr><td colspan="11">ועוד ${rows.length - 60} שורות…</td></tr>` : ''}</tbody>`;
+    impGo.disabled = !ok; impGo.textContent = ok ? `ייבוא ${ok} ילדים` : 'אין מה לייבא';
+    impMsg.textContent = ''; impMsg.classList.remove('is-error');
+  }
+  impFile.addEventListener('change', async () => {
+    const file = impFile.files[0]; if (!file) return;
+    impErr.textContent = 'קורא את הקובץ…';
+    try {
+      imp.sheets = (await readTable(file)).filter((x) => x.rows.some((r) => r.some(Boolean)));
+      if (!imp.sheets.length) throw new Error('empty');
+      imp.file = file.name;
+      impSheet.innerHTML = imp.sheets.map((x, i) => `<option value="${i}">${esc(x.name || 'גיליון ' + (i + 1))}</option>`).join('');
+      $('[data-imp-sheet-wrap]').hidden = imp.sheets.length < 2;
+      impErr.textContent = '';
+      impUseSheet(0); impStep(2);
+    } catch (ex) { impErr.textContent = fileError(ex); }
+  });
+  impSheet.addEventListener('change', () => impUseSheet(+impSheet.value));
+  [impBranch].forEach((el) => el.addEventListener('change', impBuild));
+  $('[data-imp-map]').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-map-col]'); if (!sel) return;
+    const k = +sel.dataset.mapCol; const was = imp.map[k];
+    imp.map[k] = sel.value; sel.closest('tr').classList.toggle('is-off', !sel.value);
+    if (sel.value === 'branch') impBranch.value = '';
+    if (was === 'branch' || sel.value === 'branch') impBranchOptions();
+    impBuild();
+  });
+  impGo.addEventListener('click', async () => {
+    const items = imp.items.slice(); if (!items.length) return;
+    impGo.disabled = true; impMsg.classList.remove('is-error');
+    const branch = impBranch.value;
+    let added = 0; let dup = 0; let bad = 0;
+    try {
+      for (let i = 0; i < items.length; i += 100) {
+        impMsg.textContent = `מייבא… ${Math.min(i + 100, items.length)} מתוך ${items.length}`;
+        const r = await api('admin/inquiries/import', { items: items.slice(i, i + 100), status: impStatus.value, note: $('[data-imp-note]').value.trim() });
+        added += r.added || 0; dup += r.dup || 0; bad += (r.bad || []).length;
+      }
+      await load();
+      if (branch && branch !== '@col') fBranch.value = branch;
+      fStatus.value = ''; q.value = ''; renderInquiries();
+      impGo.textContent = 'הייבוא הסתיים';
+      impMsg.textContent = `נוספו ${added} ילדים${dup ? ` · ${dup} כבר היו רשומים` : ''}${bad ? ` · ${bad} שורות לא נכנסו` : ''}. אפשר לסגור את החלון.`;
+      toast(`נוספו ${added} ילדים`);
+      imp.items = [];
+    } catch (err) {
+      if (added) await load();
+      impMsg.classList.add('is-error');
+      impMsg.textContent = `הייבוא נעצר${added ? ` אחרי ${added} ילדים` : ''}. נסו שוב — מי שכבר נכנס לא ייכנס פעמיים.`;
+      impGo.disabled = false;
+    }
+  });
+
+  /* ---------- הוספת כתובות לרשימת התפוצה ---------- */
+  const saDlg = $('[data-subadd-dlg]'); const saf = $('[data-subadd-form]'); const saMsg = $('[data-subadd-msg]'); const saSum = $('[data-subadd-sum]');
+  const saFile = $('[data-subadd-file]'); const saFileLine = $('[data-subadd-fileline]');
+  let saFromFile = [];
+  const canon = (e) => {
+    e = String(e || '').trim().toLowerCase(); const at = e.lastIndexOf('@'); if (at < 0) return e;
+    let l = e.slice(0, at); let d = e.slice(at + 1);
+    if (d === 'gmail.com' || d === 'googlemail.com') { l = l.split('+')[0].replace(/\./g, ''); d = 'gmail.com'; }
+    return l + '@' + d;
+  };
+  const EMAIL_ALL = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+  function emailsFromText(t) {
+    const out = [];
+    const named = /(?:"([^"]*)"|([^,;<>\n"]*?))\s*<\s*([^<>\s,;]+@[^<>\s,;]+)\s*>/g;
+    let m;
+    while ((m = named.exec(t))) out.push({ email: m[3], name: (m[1] || m[2] || '').trim() });
+    (t.replace(named, ' ').match(EMAIL_ALL) || []).forEach((em) => out.push({ email: em, name: '' }));
+    return out;
+  }
+  function emailsFromSheets(sheets) {
+    const out = [];
+    sheets.forEach(({ rows }) => {
+      const h = rows.findIndex((r) => r.some(Boolean)); if (h < 0) return;
+      const head = rows[h]; const isHead = !head.some((v) => EMAIL1.test(v));
+      const nameCols = isHead ? head.map((v, i) => (/^(name|full ?name|display ?name|first ?name|given ?name|שם|שם מלא|שם פרטי)$/i.test(String(v).trim()) ? i : -1)).filter((i) => i >= 0) : [];
+      const lastCols = isHead ? head.map((v, i) => (/^(last ?name|family ?name|surname|שם משפחה)$/i.test(String(v).trim()) ? i : -1)).filter((i) => i >= 0) : [];
+      rows.slice(isHead ? h + 1 : h).forEach((r) => {
+        const name = [...nameCols, ...lastCols].map((i) => r[i]).filter(Boolean).join(' ');
+        r.forEach((cell) => (String(cell).match(EMAIL_ALL) || []).forEach((em) => out.push({ email: em, name })));
+      });
+    });
+    return out;
+  }
+  function saCollect() {
+    const all = [...emailsFromText(saf.elements.list.value), ...saFromFile];
+    const map = new Map();
+    all.forEach(({ email, name }) => {
+      const em = String(email).trim().replace(/^mailto:/i, '').replace(/[.]+$/, '').toLowerCase();
+      if (!EMAIL1.test(em)) return;
+      const c = canon(em); const prev = map.get(c);
+      if (!prev) map.set(c, { email: em, name: String(name || '').slice(0, 100) });
+      else if (!prev.name && name) prev.name = String(name).slice(0, 100);
+    });
+    return [...map.entries()];
+  }
+  function saSummary() {
+    const list = saCollect();
+    const have = new Map(D.subscribers.map((x) => [canon(x.email), x]));
+    const old = list.filter(([c]) => have.has(c) && have.get(c).verified).length;
+    saSum.textContent = list.length ? `נמצאו ${list.length} כתובות${old ? ` · ${old} מהן כבר ברשימה` : ''} · ${list.length - old} ייכנסו` : '';
+    return list;
+  }
+  $('[data-subadd-open]').addEventListener('click', () => {
+    saf.reset(); saFromFile = []; saFileLine.hidden = true; saFileLine.textContent = ''; saMsg.textContent = ''; saMsg.classList.remove('is-error'); saSum.textContent = '';
+    saDlg.showModal(); saf.elements.list.focus();
+  });
+  saf.elements.list.addEventListener('input', saSummary);
+  saFile.addEventListener('change', async () => {
+    const file = saFile.files[0]; saFromFile = []; saFileLine.hidden = false;
+    if (!file) { saFileLine.hidden = true; saSummary(); return; }
+    saFileLine.textContent = 'קורא את הקובץ…';
+    try {
+      saFromFile = emailsFromSheets(await readTable(file));
+      saFileLine.textContent = saFromFile.length ? `${file.name} · נמצאו בו ${new Set(saFromFile.map((x) => canon(x.email))).size} כתובות` : `${file.name} · לא נמצאו בו כתובות מייל`;
+    } catch (ex) { saFileLine.textContent = fileError(ex); }
+    saSummary();
+  });
+  async function saSend(items, force) {
+    const topics = $$('input[name="topics"]:checked', saf).map((x) => x.value);
+    const tot = { added: 0, updated: 0, exists: 0, suppressed: [], bad: [] };
+    for (let i = 0; i < items.length; i += 200) {
+      saMsg.textContent = `מוסיף… ${Math.min(i + 200, items.length)} מתוך ${items.length}`;
+      const r = await api('admin/subscribers/add', { items: items.slice(i, i + 200), topics, consent: true, force: !!force, source: saFromFile.length ? 'import' : 'manual' });
+      tot.added += r.added || 0; tot.updated += r.updated || 0; tot.exists += r.exists || 0;
+      tot.suppressed.push(...(r.suppressed || [])); tot.bad.push(...(r.bad || []));
+    }
+    return tot;
+  }
+  saf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const list = saSummary();
+    saMsg.classList.add('is-error');
+    if (!list.length) { saMsg.textContent = 'לא מצאנו כתובות מייל. הדביקו כתובות או בחרו קובץ.'; saf.elements.list.focus(); return; }
+    if (!$$('input[name="topics"]:checked', saf).length) { saMsg.textContent = 'בחרו לפחות סוג עדכון אחד.'; return; }
+    if (!saf.elements.consent.checked) { saMsg.textContent = 'סמנו שהכתובות ביקשו לקבל עדכונים מהמקהלה.'; saf.elements.consent.focus(); return; }
+    saMsg.classList.remove('is-error');
+    const btn = $('[data-subadd-go]'); btn.disabled = true;
+    try {
+      const r = await saSend(list.map(([, x]) => x), false);
+      await load();
+      const parts = [`נוספו ${r.added} כתובות`];
+      if (r.updated) parts.push(`${r.updated} עודכנו`);
+      if (r.exists) parts.push(`${r.exists} כבר היו ברשימה`);
+      saMsg.innerHTML = esc(parts.join(' · ') + '.');
+      if (r.suppressed.length) {
+        saMsg.insertAdjacentHTML('beforeend', `<br>${r.suppressed.length} כתובות לא נוספו, כי ביקשו בעבר להסיר את עצמן מהרשימה: <span dir="ltr">${esc(r.suppressed.slice(0, 5).join(', '))}${r.suppressed.length > 5 ? '…' : ''}</span> <button type="button" class="link-btn" data-subadd-force>להוסיף בכל זאת</button>`);
+        const again = r.suppressed.map((em) => list.find(([, x]) => x.email === em)).filter(Boolean).map(([, x]) => x);
+        $('[data-subadd-force]', saMsg).addEventListener('click', async () => {
+          if (!confirm('להחזיר לרשימה כתובות שביקשו להסיר את עצמן? רק אם ביקשו מכם שוב לקבל עדכונים.')) return;
+          try { const r2 = await saSend(again, true); await load(); saMsg.textContent = `נוספו ${r2.added + r2.updated} כתובות שהוסרו בעבר.`; } catch (err) { saMsg.textContent = 'ההוספה לא הצליחה. נסו שוב.'; }
+        });
+      }
+      toast(`נוספו ${r.added} כתובות לרשימה`);
+      saf.elements.list.value = ''; saFromFile = []; saFile.value = ''; saFileLine.hidden = true; saSum.textContent = '';
+    } catch (err) {
+      saMsg.classList.add('is-error');
+      saMsg.textContent = err.data && err.data.errors && err.data.errors.consent ? 'סמנו שהכתובות ביקשו לקבל עדכונים.' : 'ההוספה לא הצליחה. נסו שוב.';
+    } finally { btn.disabled = false; }
   });
 
   load();

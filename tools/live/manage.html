@@ -22,6 +22,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a12 12 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16 16 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -90,9 +91,13 @@
       <header class="panel-head">
         <div>
           <h1>פניות לחוגים</h1>
-          <p>כל פנייה מהאתר נשמרת כאן ונשלחת גם במייל אל <b data-notify dir="ltr"></b>. סמנו סטטוס והערה — הכול נשמר מיד.</p>
+          <p>כל פנייה מהאתר נשמרת כאן ונשלחת גם במייל אל <b data-notify dir="ltr"></b>. ילד שנרשם בטלפון, או רשימת חוג קיימת מאקסל — מוסיפים בכפתורים כאן. סמנו סטטוס והערה — הכול נשמר מיד.</p>
         </div>
-        <button type="button" class="btn btn-primary" data-export><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
+        <div class="head-actions">
+          <button type="button" class="btn btn-primary" data-kid-add><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>הוספת ילד</button>
+          <button type="button" class="btn btn-light" data-imp-open><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>ייבוא מאקסל</button>
+          <button type="button" class="btn btn-light" data-export><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
+        </div>
       </header>
       <div class="funnel" role="group" aria-label="סינון מהיר לפי סטטוס">
         <button type="button" class="funnel-card" data-status-card="new" aria-pressed="false"><span class="f-num" data-stat="new">0</span><span>פניות חדשות</span></button>
@@ -119,16 +124,17 @@
         </table>
       </div>
       <p class="empty" data-empty hidden>אין פניות שמתאימות לסינון.</p>
-      <p class="foot-note">פניות שנשלחו ממצב הבדיקה מסומנות ״בדיקה״. <button type="button" class="link-btn" data-trash-tests hidden>העברת כל פניות הבדיקה לפח</button></p>
+      <p class="foot-note">רשימה של חוג אחד: בוחרים את החוג ואת ״התקבלו לחוג״ — ואז ״ייצוא לאקסל״. פניות שנשלחו ממצב הבדיקה מסומנות ״בדיקה״. <button type="button" class="link-btn" data-trash-tests hidden>העברת כל פניות הבדיקה לפח</button></p>
     </section>
 
     <section id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" hidden>
       <header class="panel-head">
         <div>
           <h1>רשימות תפוצה</h1>
-          <p>מי שביקש עדכונים — מטופס החוגים או מההרשמה לעדכונים. מקבלים עדכונים רק מי שאישרו את הכתובת במייל, ורק בנושאים שבחרו.</p>
+          <p>מי שביקש עדכונים — מטופס החוגים או מההרשמה לעדכונים, ומי שהוספתם כאן (למשל הרשימה שכבר מקבלת מכם מיילים). מקבלים עדכונים רק כתובות מאושרות, ורק בנושאים שנבחרו.</p>
         </div>
         <div class="head-actions">
+          <button type="button" class="btn btn-light" data-subadd-open><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>הוספת כתובות</button>
           <button type="button" class="btn btn-primary" data-go-mailing><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>שליחת עדכון לרשימה</button>
           <button type="button" class="btn btn-light" data-copy-emails><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>העתקת המיילים המאושרים</button>
           <button type="button" class="btn btn-light" data-export-subs><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
@@ -281,6 +287,77 @@
     </section>
   </main>
 </div>
+<!-- הוספת ילד / עריכת פרטים -->
+<dialog class="mdl" data-kid-dlg aria-labelledby="kid-title">
+  <form class="mdl-box" data-kid-form novalidate>
+    <header class="mdl-head"><h2 id="kid-title" data-kid-title>הוספת ילד לחוג</h2><button type="button" class="mdl-x" data-close aria-label="סגירה">×</button></header>
+    <p class="mdl-sub" data-kid-sub>למשל מי שנרשם בטלפון. לא נשלח מייל להורים.</p>
+    <div class="grid">
+      <label class="wide">חוג<select name="branch" required><option value="">בחרו חוג…</option></select></label>
+      <label>שם הילד<input name="child" maxlength="100" autocomplete="off"></label>
+      <label>גיל<input name="age" type="number" min="3" max="18" inputmode="numeric"></label>
+      <label>שם ההורה<input name="parent" maxlength="100" autocomplete="off"></label>
+      <label>טלפון<input name="phone" type="tel" dir="ltr" maxlength="40" autocomplete="off"></label>
+      <label class="wide">מייל (רשות)<input name="email" type="email" dir="ltr" maxlength="100" autocomplete="off"></label>
+      <label>תלמוד תורה (רשות)<input name="cheder" maxlength="100"></label>
+      <label>כיתה (רשות)<input name="grade" maxlength="20"></label>
+      <label class="wide">הערות על הילד (רשות)<textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <label data-kid-new>סטטוס<select name="status"></select></label>
+      <label data-kid-new>הערה פנימית (רשות)<input name="note" maxlength="200" placeholder="למשל: נרשם בטלפון"></label>
+    </div>
+    <p class="form-msg" role="status" data-kid-msg></p>
+    <div class="mdl-actions"><button class="btn btn-primary" type="submit" data-kid-submit>הוספה</button><button type="button" class="btn btn-light" data-close>ביטול</button></div>
+  </form>
+</dialog>
+
+<!-- ייבוא רשימת ילדים -->
+<dialog class="mdl mdl-wide" data-imp-dlg aria-labelledby="imp-title">
+  <div class="mdl-box">
+    <header class="mdl-head"><h2 id="imp-title">ייבוא רשימת ילדים מאקסל</h2><button type="button" class="mdl-x" data-close aria-label="סגירה">×</button></header>
+    <div class="mdl-step" data-imp-step="1">
+      <p class="mdl-sub">קובץ אקסל (‎.xlsx) או CSV. בשורה הראשונה — שמות העמודות (שם הילד, שם ההורה, טלפון, גיל, חוג…), בכל סדר. בשלב הבא רואים בדיוק מה ייכנס. לא נשלח מייל להורים.</p>
+      <label class="file-drop">בחירת קובץ<input type="file" accept=".xlsx,.csv,.txt" data-imp-file></label>
+      <p><button type="button" class="link-btn" data-imp-sample>הורדת קובץ לדוגמה</button></p>
+      <p class="form-msg is-error" role="alert" data-imp-err></p>
+    </div>
+    <div class="mdl-step" data-imp-step="2" hidden>
+      <p class="file-line" data-imp-fileline></p>
+      <div class="grid">
+        <label class="wide" data-imp-sheet-wrap hidden>גיליון בקובץ<select data-imp-sheet></select></label>
+        <label>לאיזה חוג<select data-imp-branch></select></label>
+        <label>סטטוס לכולם<select data-imp-status></select></label>
+        <label class="wide">הערה פנימית לכולם (רשות)<input data-imp-note maxlength="200" placeholder="למשל: מהרשימה של השנה שעברה"></label>
+      </div>
+      <h3 class="mdl-h3">איזו עמודה היא מה</h3>
+      <div class="map-wrap"><table class="map-table"><caption class="sr">התאמת העמודות בקובץ</caption><tbody data-imp-map></tbody></table></div>
+      <h3 class="mdl-h3">כך זה ייכנס <small data-imp-count></small></h3>
+      <div class="prev-wrap"><table class="prev-table" data-imp-prev></table></div>
+      <p class="form-msg" role="status" data-imp-msg></p>
+      <div class="mdl-actions"><button class="btn btn-primary" type="button" data-imp-go>ייבוא</button><button type="button" class="btn btn-light" data-imp-back>קובץ אחר</button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- הוספת כתובות לרשימת התפוצה -->
+<dialog class="mdl" data-subadd-dlg aria-labelledby="subadd-title">
+  <form class="mdl-box" data-subadd-form novalidate>
+    <header class="mdl-head"><h2 id="subadd-title">הוספת כתובות לרשימת התפוצה</h2><button type="button" class="mdl-x" data-close aria-label="סגירה">×</button></header>
+    <p class="mdl-sub">לכתובות שכבר מקבלות מהמקהלה עדכונים במייל. הן נכנסות לרשימה מאושרות, בלי מייל אישור. בכל דיוור יש קישור להסרה.</p>
+    <label>מדביקים כתובות — אחת בשורה או עם פסיקים. אפשר להדביק ישר מהג׳ימייל את כל שורת הנמענים (גם ״שם &lt;כתובת&gt;״).<textarea name="list" rows="6" dir="ltr" placeholder="name@gmail.com&#10;Israel Israeli &lt;israel@gmail.com&gt;"></textarea></label>
+    <label class="file-drop">או קובץ אקסל / CSV (למשל אנשי קשר שיוצאו מגוגל)<input type="file" accept=".xlsx,.csv,.txt" data-subadd-file></label>
+    <p class="file-line" data-subadd-fileline hidden></p>
+    <fieldset class="topics-pick"><legend>אילו עדכונים יקבלו</legend>
+      <label class="check"><input type="checkbox" name="topics" value="songs" checked> שירים חדשים</label>
+      <label class="check"><input type="checkbox" name="topics" value="shows" checked> הופעות</label>
+      <label class="check"><input type="checkbox" name="topics" value="classes" checked> פתיחת רישום לחוגים</label>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="consent"> כל הכתובות האלה ביקשו לקבל עדכונים מהמקהלה (למשל: כבר מקבלות מאיתנו מיילים)</label>
+    <p class="subadd-sum" aria-live="polite" data-subadd-sum></p>
+    <p class="form-msg" role="status" data-subadd-msg></p>
+    <div class="mdl-actions"><button class="btn btn-primary" type="submit" data-subadd-go>הוספה לרשימה</button><button type="button" class="btn btn-light" data-close>סגירה</button></div>
+  </form>
+</dialog>
+
 <div class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

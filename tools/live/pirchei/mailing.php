@@ -144,7 +144,7 @@ function ps_mailing_recipients($tpl) {
 	$topic = PS_MAIL_TPLS[$tpl]['topic'];
 	$ids = [];
 	foreach (get_posts(['post_type' => 'ps_subscriber', 'post_status' => 'private', 'numberposts' => 5000, 'fields' => 'ids', 'meta_key' => '_ps_verified', 'meta_value' => 1]) as $id) {
-		if (ps_is_test_title(get_the_title($id))) {
+		if (ps_is_test_title(get_post_field('post_title', $id))) { // הכותרת הגולמית — get_the_title מוסיף ״פרטי:״ בהתחלה
 			continue;
 		}
 		$topics = get_post_meta($id, '_ps_topics', true);
@@ -356,6 +356,7 @@ function ps_rest_unsubscribe(WP_REST_Request $req) {
 	if ($id && get_post_type($id) === 'ps_subscriber') {
 		$saved = (string) get_post_meta($id, '_ps_token', true);
 		if ($saved !== '' && hash_equals($saved, $t)) {
+			ps_suppress(get_post_meta($id, '_ps_email', true)); // שייבוא של רשימה ישנה לא יחזיר אותו
 			wp_delete_post($id, true);
 			$ok = true;
 		}
