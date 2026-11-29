@@ -28,8 +28,8 @@ define('PS_PAGES', ABSPATH . 'ps/pages/');
 /* ------------------------------------------------------------------
  * 1. הדפים החדשים מוגשים מיד, עוד לפני שוורדפרס טוען תוספים ותבנית — מהיר
  * ------------------------------------------------------------------ */
-/** הכתובת באנגלית (pircheishomayim.com) — מפנה לאותו עמוד באתר באנגלית, בכתובת הראשית */
-const PS_EN_DOMAINS = ['pircheishomayim.com', 'www.pircheishomayim.com'];
+/** הכתובת באנגלית (pirchei-shomayim.com) — מפנה לאותו עמוד באתר באנגלית, בכתובת הראשית */
+const PS_EN_DOMAINS = ['pirchei-shomayim.com', 'www.pirchei-shomayim.com'];
 
 function ps_en_domain_redirect() {
 	$host = isset($_SERVER['HTTP_HOST']) ? strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'])) : '';
