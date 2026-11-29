@@ -768,7 +768,7 @@
   $('[data-player-next]', player).addEventListener('click', () => step(1));
   $('[data-player-share]', player).addEventListener('click', async () => {
     const id = queue[qi]; const title = data.videos[id] || '';
-    // באתר החי: הכתובת בעברית (פרחישמים.com), שנראית אמינה בוואטסאפ ולא כמו xn--…
+    // באתר החי: הכתובת הראשית (pirchei-shomayim.com) — גם מי שגולש בכתובת הישנה משתף את החדשה
     const url = (data.shareOrigin || location.origin) + location.pathname + '#play=' + id;
     if (navigator.share) {
       try { await navigator.share({ title, text: fill(data.player.shareText, { title }), url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }

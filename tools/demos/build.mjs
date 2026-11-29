@@ -13,10 +13,10 @@ const OUT = join(ROOT, 'demos');
 const VERSION = '29';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
-const LIVE = 'https://xn--cebeaqd7a2ak.com/';
+const LIVE = 'https://pirchei-shomayim.com/';
 const LIVE_PLAN = 3;
 // מי בנה את האתר — מופיע בתחתית כל עמוד ובנתונים לגוגל
-const BUILDER = { name: 'YYG', url: 'https://yosef4613.github.io/yyg-site/' };
+const BUILDER = { name: 'YYG', url: 'https://yygweb.com/' };
 const credit = (t) => `<span class="footer-credit">${esc(t.footer.builtBy)} <a href="${BUILDER.url}" target="_blank" rel="noopener">${BUILDER.name}</a></span>`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -76,7 +76,7 @@ function page(t, plan, live = false) {
   const pageData = {
     lang, dir: t.dir, plan, form: cfg.form, choirEmail: `\u2066${CHOIR_EMAIL}\u2069`, choirEmailHref: CHOIR_EMAIL_HREF, assetBase: A, live, endpoint: live ? '/wp-json/ps/v1/' : '',
     js: t.js, player: t.player, music: { showAll: t.music.showAll, showLess: t.music.showLess, count: t.music.count, countOne: t.music.countOne },
-    shareOrigin: live ? 'https://פרחישמים.com' : '',
+    shareOrigin: live ? 'https://pirchei-shomayim.com' : '',
     member: live ? memberText[lang] : undefined,
     motionOn: t.motionOn, motionOff: t.motionOff, cities: t.join.cities, chosen: t.join.chosen, choose: t.join.choose, fit: t.join.fit,
     emailForm: live ? undefined : P.emailForm, account: P.account, club: live ? { ...P.club, demoNote: undefined } : P.club, topics: P.topics,

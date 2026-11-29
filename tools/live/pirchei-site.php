@@ -28,30 +28,30 @@ define('PS_PAGES', ABSPATH . 'ps/pages/');
 /* ------------------------------------------------------------------
  * 1. הדפים החדשים מוגשים מיד, עוד לפני שוורדפרס טוען תוספים ותבנית — מהיר
  * ------------------------------------------------------------------ */
-/** הכתובת באנגלית (pirchei-shomayim.com) — מפנה לאותו עמוד באתר באנגלית, בכתובת הראשית */
-const PS_EN_DOMAINS = ['pirchei-shomayim.com', 'www.pirchei-shomayim.com'];
+/**
+ * כתובת אחת לאתר: כל הכתובות שלנו מופנות (באותו נתיב) לכתובת הראשית של וורדפרס (home_url).
+ * הכתובת הראשית: pirchei-shomayim.com. פרחישמים.com (וגם www) מפנים אליה — קישורים ישנים ממשיכים לעבוד.
+ */
+const PS_OUR_HOSTS = ['pirchei-shomayim.com', 'www.pirchei-shomayim.com', 'xn--cebeaqd7a2ak.com', 'www.xn--cebeaqd7a2ak.com'];
 
-function ps_en_domain_redirect() {
+function ps_main_domain_redirect() {
+	$method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+	if ($method !== 'GET' && $method !== 'HEAD') {
+		return; // טפסים ובקשות שליחה לא מפנים — הם היו נשברים
+	}
 	$host = isset($_SERVER['HTTP_HOST']) ? strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'])) : '';
-	if (!in_array($host, PS_EN_DOMAINS, true)) {
+	$main = strtolower((string) parse_url(home_url(), PHP_URL_HOST));
+	$uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+	if ($main === '' || $host === $main || !in_array($host, PS_OUR_HOSTS, true) || strpos($uri, '/.well-known/acme-challenge/') === 0) {
 		return;
 	}
-	$path = parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
-	$path = $path ? $path : '/';
-	$map = ps_page_map();
-	if (strpos($path, '/en/') !== 0) {
-		$en = '/en' . (substr($path, -1) === '/' ? $path : $path . '/');
-		$path = isset($map[$en]) ? $en : '/en/';
-	} elseif (!isset($map[$path])) {
-		$path = '/en/';
-	}
-	header('Location: https://xn--cebeaqd7a2ak.com' . $path, true, 301);
-	header('Cache-Control: public, max-age=86400');
+	header('Location: https://' . $main . $uri, true, 301);
+	header('Cache-Control: public, max-age=3600');
 	exit;
 }
 
 function ps_serve_static() {
-	ps_en_domain_redirect();
+	ps_main_domain_redirect();
 	$method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
 	if (!in_array($method, ['GET', 'HEAD'], true) || is_admin() || wp_doing_ajax() || (defined('WP_CLI') && WP_CLI)) {
 		return;
