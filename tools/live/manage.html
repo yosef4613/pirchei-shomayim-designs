@@ -65,6 +65,7 @@
     <nav aria-label="אזורי הניהול">
       <ul class="tabs" role="tablist" aria-orientation="vertical">
         <li><button role="tab" id="tab-inquiries" aria-controls="panel-inquiries" aria-selected="true" data-tab="inquiries"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>פניות לחוגים</span><span class="count" data-new-count></span></button></li>
+        <li><button role="tab" id="tab-kids" aria-controls="panel-kids" aria-selected="false" tabindex="-1" data-tab="kids"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg><span>ילדי החוגים</span><span class="count" data-kids-count></span></button></li>
         <li><button role="tab" id="tab-subscribers" aria-controls="panel-subscribers" aria-selected="false" tabindex="-1" data-tab="subscribers"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span>רשימות תפוצה</span></button></li>
         <li><button role="tab" id="tab-mailing" aria-controls="panel-mailing" aria-selected="false" tabindex="-1" data-tab="mailing"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg><span>שליחת דיוור</span></button></li>
         <li><button role="tab" id="tab-songs" aria-controls="panel-songs" aria-selected="false" tabindex="-1" data-tab="songs"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span>שירים</span></button></li>
@@ -91,37 +92,18 @@
       <header class="panel-head">
         <div>
           <h1>פניות לחוגים</h1>
-          <p>כל פנייה מהאתר נשמרת כאן ונשלחת גם במייל אל <b data-notify dir="ltr"></b>. ילד שנרשם בטלפון, או רשימת חוג קיימת מאקסל — מוסיפים בכפתורים כאן. סמנו סטטוס והערה — הכול נשמר מיד.</p>
+          <p>כל פנייה מהאתר נשמרת כאן ונשלחת גם במייל אל <b data-notify dir="ltr"></b>. סמנו סטטוס והערה — הכול נשמר מיד. מי שמסומן ״התקבל לחוג״ עובר ללשונית <b>ילדי החוגים</b>, לרשימה של החוג שלו.</p>
         </div>
         <div class="head-actions">
-          <button type="button" class="btn btn-primary" data-kid-add><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>הוספת ילד</button>
-          <button type="button" class="btn btn-light" data-imp-open><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>ייבוא מאקסל</button>
+          <button type="button" class="btn btn-primary" data-kid-add="new"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>הוספת פנייה</button>
           <button type="button" class="btn btn-light" data-export><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
         </div>
       </header>
-      <details class="reach-box" data-reach-box>
-        <summary><span class="reach-dot" data-reach-dot aria-hidden="true"></span><b>רשימות התפוצה של החוגים</b> <span data-reach-line>…</span></summary>
-        <div class="reach-body">
-          <p data-reach-on hidden>מי שמסומן <b>״התקבל לחוג״</b> נכנס אוטומטית לרשימת התפוצה של החוג שלו בתוכנית השיווק (״הורי חוג …״). משנים את הסטטוס — הוא יוצא מהרשימה. את המיילים לחוג שולחים מתוכנית השיווק בהוסטינגר, ובוחרים בנמענים את רשימת החוג.</p>
-          <div class="mdl-actions" data-reach-on hidden><button type="button" class="btn btn-light" data-reach-sync>הכנסת כל מי שכבר התקבל</button><button type="button" class="link-btn" data-reach-off>ניתוק</button></div>
-          <form class="reach-form" data-reach-form novalidate hidden>
-            <p>כדי שהאתר יעדכן את הרשימות בתוכנית השיווק, צריך פעם אחת מפתח גישה מהוסטינגר:</p>
-            <ol>
-              <li>נכנסים ל<a href="https://hpanel.hostinger.com/profile/api" target="_blank" rel="noopener">דף מפתחות הגישה בהוסטינגר</a>.</li>
-              <li>יוצרים מפתח חדש (מומלץ תוקף לשנה) ומעתיקים אותו.</li>
-              <li>מדביקים כאן ולוחצים ״חיבור״. המפתח נשמר בשרת בלבד, ולא מוצג שוב.</li>
-            </ol>
-            <label>מפתח הגישה<input type="password" name="token" autocomplete="off" dir="ltr" spellcheck="false"></label>
-            <div class="mdl-actions"><button class="btn btn-primary" type="submit">חיבור</button></div>
-          </form>
-          <p class="form-msg" role="status" data-reach-msg></p>
-        </div>
-      </details>
       <div class="funnel" role="group" aria-label="סינון מהיר לפי סטטוס">
         <button type="button" class="funnel-card" data-status-card="new" aria-pressed="false"><span class="f-num" data-stat="new">0</span><span>פניות חדשות</span></button>
         <button type="button" class="funnel-card" data-status-card="contacted" aria-pressed="false"><span class="f-num" data-stat="contacted">0</span><span>נוצר קשר</span></button>
         <button type="button" class="funnel-card" data-status-card="audition" aria-pressed="false"><span class="f-num" data-stat="audition">0</span><span>נקבע מבדק</span></button>
-        <button type="button" class="funnel-card" data-status-card="accepted" aria-pressed="false"><span class="f-num" data-stat="accepted">0</span><span>התקבלו לחוג</span></button>
+        <button type="button" class="funnel-card funnel-go" data-go-kids><span class="f-num" data-stat="accepted">0</span><span>בחוגים — לרשימת ילדי החוגים ←</span></button>
       </div>
       <div class="toolbar">
         <div class="search">
@@ -142,7 +124,50 @@
         </table>
       </div>
       <p class="empty" data-empty hidden>אין פניות שמתאימות לסינון.</p>
-      <p class="foot-note">רשימה של חוג אחד: בוחרים את החוג ואת ״התקבלו לחוג״ — ואז ״ייצוא לאקסל״. פניות שנשלחו ממצב הבדיקה מסומנות ״בדיקה״. <button type="button" class="link-btn" data-trash-tests hidden>העברת כל פניות הבדיקה לפח</button></p>
+      <p class="foot-note">פניות שנשלחו ממצב הבדיקה מסומנות ״בדיקה״. <button type="button" class="link-btn" data-trash-tests hidden>העברת כל פניות הבדיקה לפח</button></p>
+    </section>
+
+    <section id="panel-kids" role="tabpanel" aria-labelledby="tab-kids" hidden>
+      <header class="panel-head">
+        <div>
+          <h1>ילדי החוגים</h1>
+          <p>כל ילד שסומן ״התקבל לחוג״ נמצא כאן, ברשימה של החוג שלו. ילד שנרשם בטלפון, או רשימת חוג קיימת מאקסל — מוסיפים כאן. משנים לו את הסטטוס — הוא חוזר לפניות.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-primary" data-kid-add="accepted"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>הוספת ילד לחוג</button>
+          <button type="button" class="btn btn-light" data-imp-open><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>ייבוא מאקסל</button>
+          <button type="button" class="btn btn-light" data-kids-export=""><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ייצוא לאקסל</button>
+        </div>
+      </header>
+      <details class="reach-box" data-reach-box>
+        <summary><span class="reach-dot" data-reach-dot aria-hidden="true"></span><b>רשימות התפוצה של החוגים</b> <span data-reach-line>…</span></summary>
+        <div class="reach-body">
+          <p data-reach-on hidden>מי שמסומן <b>״התקבל לחוג״</b> נכנס אוטומטית לרשימת התפוצה של החוג שלו בתוכנית השיווק (״הורי חוג …״). משנים את הסטטוס — הוא יוצא מהרשימה. את המיילים לחוג שולחים מתוכנית השיווק בהוסטינגר, ובוחרים בנמענים את רשימת החוג.</p>
+          <div class="mdl-actions" data-reach-on hidden><button type="button" class="btn btn-light" data-reach-sync>הכנסת כל מי שכבר התקבל</button><button type="button" class="link-btn" data-reach-off>ניתוק</button></div>
+          <form class="reach-form" data-reach-form novalidate hidden>
+            <p>כדי שהאתר יעדכן את הרשימות בתוכנית השיווק, צריך פעם אחת מפתח גישה מהוסטינגר:</p>
+            <ol>
+              <li>נכנסים ל<a href="https://hpanel.hostinger.com/profile/api" target="_blank" rel="noopener">דף מפתחות הגישה בהוסטינגר</a>.</li>
+              <li>יוצרים מפתח חדש (מומלץ תוקף לשנה) ומעתיקים אותו.</li>
+              <li>מדביקים כאן ולוחצים ״חיבור״. המפתח נשמר בשרת בלבד, ולא מוצג שוב.</li>
+            </ol>
+            <label>מפתח הגישה<input type="password" name="token" autocomplete="off" dir="ltr" spellcheck="false"></label>
+            <div class="mdl-actions"><button class="btn btn-primary" type="submit">חיבור</button></div>
+          </form>
+          <p class="form-msg" role="status" data-reach-msg></p>
+        </div>
+      </details>
+      <div class="funnel" role="group" aria-label="סינון לפי חוג" data-kid-cards></div>
+      <div class="toolbar">
+        <div class="search">
+          <label class="sr" for="q-kids">חיפוש ילד, הורה, טלפון או מייל</label>
+          <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="q-kids" type="search" placeholder="חיפוש ילד, הורה, טלפון או מייל" autocomplete="off">
+        </div>
+      </div>
+      <p class="result-line" aria-live="polite" data-kids-line></p>
+      <div data-kid-groups></div>
+      <p class="empty" data-kids-empty hidden>עוד אין ילדים בחוגים. מסמנים ״התקבל לחוג״ בפניות, מוסיפים ילד לחוג, או מייבאים רשימה מאקסל.</p>
     </section>
 
     <section id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" hidden>

@@ -151,13 +151,13 @@
   /* ---------- פניות ---------- */
   const q = $('#q'); const fBranch = $('#f-branch'); const fStatus = $('#f-status'); const fHideTest = $('#f-hide-test');
   Object.entries(BRANCHES).forEach(([id, [n, c]]) => fBranch.insertAdjacentHTML('beforeend', `<option value="${id}">${esc(n)} · ${esc(c)}</option>`));
-  STATUSES.forEach(([k, v]) => fStatus.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`));
+  STATUSES.filter(([k]) => k !== 'accepted').forEach(([k, v]) => fStatus.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`));
   const rowsEl = $('[data-rows]');
   let current = [];
   function renderInquiries() {
-    const all = D.inquiries;
+    const all = D.inquiries.filter((x) => x.status !== 'accepted'); // מי שהתקבל — בלשונית ״ילדי החוגים״
     const counts = { new: 0, contacted: 0, audition: 0, accepted: 0 };
-    all.forEach((x) => { if (!x.test && x.status in counts) counts[x.status]++; });
+    D.inquiries.forEach((x) => { if (!x.test && x.status in counts) counts[x.status]++; });
     Object.entries(counts).forEach(([k, v]) => { $(`[data-stat="${k}"]`).textContent = v; });
     $('[data-new-count]').textContent = counts.new || '';
     const term = norm(q.value);
@@ -185,9 +185,10 @@
         <td class="cell-act"><div class="acts"><button type="button" class="row-edit" data-edit-inq="${x.id}" aria-label="עריכת הפרטים של ${esc(x.child || x.parent)}" title="עריכת פרטים">${icon('edit')}</button><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת הפנייה של ${esc(x.child || x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></div></td>
       </tr>`;
     }).join('');
+    renderKids();
   }
   const findInq = (id) => D.inquiries.find((x) => String(x.id) === String(id));
-  rowsEl.addEventListener('change', async (e) => {
+  $('#panel').addEventListener('change', async (e) => { // פניות וגם ילדי החוגים
     const sel = e.target.closest('[data-status-for]');
     if (sel) {
       const x = findInq(sel.dataset.statusFor); const prev = x.status;
@@ -196,7 +197,8 @@
         const r = await api('admin/inquiry/' + x.id, { status: sel.value });
         if (r && r.item) Object.assign(x, r.item);
         const inList = D.reach && D.reach.ready && x.status === 'accepted' && x.reach === 'in';
-        toast(`הסטטוס עודכן: ${statusLabel[sel.value]}${inList ? ' · ההורה נכנס לרשימת התפוצה של החוג' : ''}`); renderInquiries();
+        const moved = x.status === 'accepted' && prev !== 'accepted' ? ` · עבר לילדי החוגים (${(BRANCHES[x.branch] || [''])[0]})` : prev === 'accepted' && x.status !== 'accepted' ? ' · חזר לפניות' : '';
+        toast(`הסטטוס עודכן: ${statusLabel[sel.value]}${moved}${inList ? ' · ההורה נכנס לרשימת התפוצה של החוג' : ''}`); renderInquiries();
       }
       catch (err) { x.status = prev; sel.value = prev; sel.dataset.s = prev; toast('השמירה לא הצליחה. נסו שוב.'); }
       return;
@@ -209,7 +211,7 @@
       catch (err) { note.classList.remove('is-saving'); toast('ההערה לא נשמרה. נסו שוב.'); }
     }
   });
-  rowsEl.addEventListener('click', async (e) => {
+  $('#panel').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-edit-inq]');
     if (ed) { const x = findInq(ed.dataset.editInq); if (x) openKid(x); return; }
     const b = e.target.closest('[data-del-inq]'); if (!b) return;
@@ -226,6 +228,7 @@
   });
   [q, fBranch, fStatus, fHideTest].forEach((el) => el.addEventListener(el.type === 'search' ? 'input' : 'change', renderInquiries));
   $$('[data-status-card]').forEach((c) => c.addEventListener('click', () => { fStatus.value = fStatus.value === c.dataset.statusCard ? '' : c.dataset.statusCard; renderInquiries(); }));
+  $('[data-go-kids]').addEventListener('click', () => select($('#tab-kids'), true));
   $('[data-export]').addEventListener('click', () => {
     const head = ['תאריך', 'שם ההורה', 'טלפון', 'מייל', 'שם הילד', 'גיל', 'תלמוד תורה', 'כיתה', 'חוג', 'סטטוס', 'הערה פנימית', 'הערות', 'מקור', 'בדיקה'];
     download(`פניות-לחוגים-${today()}.csv`, csv([head, ...current.map((x) => [fmtDate(x.date), x.parent, x.phone, x.email, x.child, x.age || '', x.cheder, x.grade, (BRANCHES[x.branch] || [x.branch]).join(' · '), statusLabel[x.status], x.note, x.notes, KID_SOURCES[x.source] || '', x.test ? 'כן' : ''])]));
@@ -753,19 +756,19 @@
   kf.elements.branch.insertAdjacentHTML('beforeend', branchOptions());
   kf.elements.status.innerHTML = STATUSES.map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   let kidEditing = null;
-  function openKid(x) {
+  function openKid(x, st) {
     kidEditing = x || null; kf.reset(); kMsg.textContent = ''; kMsg.classList.remove('is-error');
     $$('[aria-invalid]', kf).forEach((el) => el.removeAttribute('aria-invalid'));
-    $('[data-kid-title]').textContent = x ? 'עריכת פרטים' : 'הוספת ילד לחוג';
-    $('[data-kid-sub]').textContent = x ? 'הסטטוס וההערה הפנימית נערכים ישר בטבלה.' : 'למשל מי שנרשם בטלפון. לא נשלח מייל להורים.';
+    $('[data-kid-title]').textContent = x ? 'עריכת פרטים' : st === 'new' ? 'הוספת פנייה' : 'הוספת ילד לחוג';
+    $('[data-kid-sub]').textContent = x ? 'הסטטוס וההערה הפנימית נערכים ישר בטבלה.' : st === 'new' ? 'למשל מי שהתקשר לשאול על החוג. לא נשלח מייל להורים.' : 'למשל מי שנרשם בטלפון. לא נשלח מייל להורים.';
     $$('[data-kid-new]', kf).forEach((el) => { el.hidden = !!x; });
     $('[data-kid-submit]').textContent = x ? 'שמירה' : 'הוספה';
     if (x) KID_KEYS.forEach((k) => { kf.elements[k].value = x[k] == null || x[k] === 0 ? '' : x[k]; });
-    else { kf.elements.status.value = 'accepted'; kf.elements.branch.value = fBranch.value || ''; }
+    else { kf.elements.status.value = st || 'accepted'; kf.elements.branch.value = (st === 'new' ? fBranch.value : kidBranch) || ''; }
     kidDlg.showModal();
     (kf.elements.branch.value ? kf.elements.child : kf.elements.branch).focus();
   }
-  $('[data-kid-add]').addEventListener('click', () => openKid(null));
+  $$('[data-kid-add]').forEach((b) => b.addEventListener('click', () => openKid(null, b.dataset.kidAdd)));
   kf.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = kf.elements; const d = {};
@@ -792,7 +795,7 @@
           r = await api('admin/inquiry', { ...body, force: true });
         }
         D.inquiries = [r.item, ...D.inquiries];
-        toast(`${r.item.child || r.item.parent} נוסף לחוג`);
+        toast(r.item.status === 'accepted' ? `${r.item.child || r.item.parent} נוסף לחוג ${(BRANCHES[r.item.branch] || [''])[0]}` : 'הפנייה נוספה');
       }
       renderInquiries(); kidDlg.close();
     } catch (err) {
@@ -850,7 +853,7 @@
     const hasCol = imp.map.includes('branch'); const prev = impBranch.value;
     impBranch.innerHTML = (hasCol ? '<option value="@col">לפי עמודת ״חוג״ בקובץ</option>' : '<option value="">בחרו חוג…</option>') + branchOptions();
     const sheetName = (imp.sheets[+impSheet.value || 0] || {}).name;
-    impBranch.value = prev && (prev !== '@col' || hasCol) ? prev : hasCol ? '@col' : matchBranch(sheetName) || matchBranch(imp.file) || fBranch.value || '';
+    impBranch.value = prev && (prev !== '@col' || hasCol) ? prev : hasCol ? '@col' : matchBranch(sheetName) || matchBranch(imp.file) || kidBranch || fBranch.value || '';
   }
   function impUseSheet(i) {
     const rows = imp.sheets[i].rows;
@@ -943,8 +946,9 @@
         added += r.added || 0; dup += r.dup || 0; bad += (r.bad || []).length; if (r.reach) inList += r.reach.added || 0;
       }
       await load();
-      if (branch && branch !== '@col') fBranch.value = branch;
-      fStatus.value = ''; q.value = ''; renderInquiries();
+      if (impStatus.value === 'accepted') { kidBranch = branch && branch !== '@col' ? branch : ''; qKids.value = ''; select($('#tab-kids')); }
+      else { if (branch && branch !== '@col') fBranch.value = branch; fStatus.value = ''; q.value = ''; }
+      renderInquiries();
       impGo.textContent = 'הייבוא הסתיים';
       impMsg.textContent = `נוספו ${added} ילדים${dup ? ` · ${dup} כבר היו רשומים` : ''}${bad ? ` · ${bad} שורות לא נכנסו` : ''}${inList ? ` · ${inList} הורים נכנסו לרשימות התפוצה של החוגים` : ''}. אפשר לסגור את החלון.`;
       toast(`נוספו ${added} ילדים`);
@@ -1114,6 +1118,69 @@
   $('[data-reach-off]').addEventListener('click', async () => {
     if (!confirm('לנתק את האתר מתוכנית השיווק? מי שכבר ברשימות נשאר בהן, אבל חדשים לא ייכנסו.')) return;
     try { const res = await api('admin/reach', { disconnect: true }); D.reach = res.reach; renderReach(); renderInquiries(); rMsg.textContent = 'נותק.'; } catch (err) { toast('הניתוק לא הצליח.'); }
+  });
+
+
+  /* ---------- ילדי החוגים: מי שהתקבל, לפי חוג ---------- */
+  let kidBranch = '';
+  const qKids = $('#q-kids'); const kidGroups = $('[data-kid-groups]');
+  const isKid = (x) => x.status === 'accepted';
+  function kidRow(x) {
+    const tel = String(x.phone || '').replace(/[^\d+]/g, '');
+    return `<tr data-id="${x.id}">
+      <td data-label="ילד"><div class="cell-main">${x.child ? esc(x.child) : '—'}${x.age ? `, ${esc(x.age)}` : ''}${x.test ? '<span class="tag-test">בדיקה</span>' : ''}${x.source === 'manual' || x.source === 'import' ? `<span class="tag-src">${KID_SOURCES[x.source]}</span>` : ''}</div>
+        ${x.cheder || x.grade ? `<div class="cell-sub"><span>${esc([x.cheder, x.grade ? 'כיתה ' + x.grade : ''].filter(Boolean).join(' · '))}</span></div>` : ''}${x.notes ? `<p class="parent-note">״${esc(x.notes)}״</p>` : ''}</td>
+      <td data-label="הורה"><div class="cell-main">${esc(x.parent || '—')}</div>
+        <div class="cell-sub">${tel ? `<a href="tel:${esc(tel)}" dir="ltr">${icon('phone')}${esc(x.phone)}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" dir="ltr">${icon('mail')}${esc(x.email)}</a>` : ''}</div></td>
+      <td data-label="תאריך">${esc(fmtDate(x.date, false))}</td>
+      <td data-label="סטטוס"><label class="sr" for="st-${x.id}">סטטוס של ${esc(x.child || x.parent)}</label>
+        <select class="status-sel" id="st-${x.id}" data-status-for="${x.id}" data-s="${x.status}">${STATUSES.map(([k, v]) => `<option value="${k}"${k === x.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>${reachFlag(x)}</td>
+      <td data-label="הערה פנימית"><label class="sr" for="nt-${x.id}">הערה פנימית על ${esc(x.child || x.parent)}</label>
+        <textarea class="note-in" id="nt-${x.id}" rows="1" data-note-for="${x.id}" placeholder="למשל: קול שני">${esc(x.note)}</textarea></td>
+      <td class="cell-act"><div class="acts"><button type="button" class="row-edit" data-edit-inq="${x.id}" aria-label="עריכת הפרטים של ${esc(x.child || x.parent)}" title="עריכת פרטים">${icon('edit')}</button><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת ${esc(x.child || x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></div></td>
+    </tr>`;
+  }
+  function renderKids() {
+    const kids = D.inquiries.filter(isKid);
+    const real = kids.filter((x) => !x.test);
+    $('[data-kids-count]').textContent = real.length || '';
+    $('[data-kid-cards]').innerHTML = Object.entries(BRANCHES).map(([id, [n, c]]) => `<button type="button" class="funnel-card" data-kid-branch="${id}" aria-pressed="${kidBranch === id}"><span class="f-num">${real.filter((x) => x.branch === id).length}</span><span>${esc(n)} · ${esc(c)}</span></button>`).join('');
+    const term = norm(qKids.value);
+    const shown = kids.filter((x) => (!kidBranch || x.branch === kidBranch) && (!term || [x.parent, x.child, x.phone, x.email].some((v) => norm(v).includes(term))));
+    $('[data-kids-line]').textContent = kids.length ? `מוצגים ${shown.length} ילדים ${kidBranch ? 'בחוג ' + BRANCHES[kidBranch][0] : 'בכל החוגים'} · בחוגים בסך הכול: ${real.length}` : '';
+    $('[data-kids-empty]').hidden = kids.length > 0;
+    kidGroups.innerHTML = Object.keys(BRANCHES).filter((id) => !kidBranch || id === kidBranch).map((id) => {
+      const list = shown.filter((x) => x.branch === id).sort((a, b) => String(a.child || a.parent).localeCompare(String(b.child || b.parent), 'he'));
+      if (!list.length) return kidBranch === id && kids.length && !term ? '<p class="empty">עוד אין ילדים בחוג הזה.</p>' : '';
+      const [n, c] = BRANCHES[id];
+      return `<section class="kid-group" data-group="${id}">
+        <div class="kid-group-head"><h2>${esc(n)} <small>· ${esc(c)} · ${list.length} ${list.length === 1 ? 'ילד' : 'ילדים'}</small></h2>
+          <div class="kid-group-acts"><button type="button" class="btn btn-light" data-kids-copy="${id}">${icon('copy')}העתקת המיילים</button><button type="button" class="btn btn-light" data-kids-export="${id}">${icon('download')}ייצוא לאקסל</button></div></div>
+        <div class="table-wrap"><table class="inq-table kids-table"><caption class="sr">ילדי חוג ${esc(n)}</caption>
+          <thead><tr><th scope="col">ילד</th><th scope="col">הורה</th><th scope="col">תאריך</th><th scope="col">סטטוס</th><th scope="col">הערה פנימית</th><th scope="col"><span class="sr">פעולות</span></th></tr></thead>
+          <tbody>${list.map(kidRow).join('')}</tbody></table></div></section>`;
+    }).join('');
+  }
+  $('[data-kid-cards]').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kid-branch]'); if (!b) return;
+    kidBranch = kidBranch === b.dataset.kidBranch ? '' : b.dataset.kidBranch; renderKids();
+  });
+  qKids.addEventListener('input', renderKids);
+  $('#panel-kids').addEventListener('click', async (e) => {
+    const ex = e.target.closest('[data-kids-export]');
+    if (ex) {
+      const id = ex.dataset.kidsExport;
+      const list = D.inquiries.filter((x) => isKid(x) && !x.test && (!id || x.branch === id));
+      const head = ['שם הילד', 'גיל', 'שם ההורה', 'טלפון', 'מייל', 'תלמוד תורה', 'כיתה', 'חוג', 'הערות', 'הערה פנימית', 'ברשימת התפוצה'];
+      download(`ילדי-${id ? BRANCHES[id][0].replace(/\s+/g, '-') : 'כל-החוגים'}-${today()}.csv`, csv([head, ...list.map((x) => [x.child, x.age || '', x.parent, x.phone, x.email, x.cheder, x.grade, (BRANCHES[x.branch] || [x.branch]).join(' · '), x.notes, x.note, x.reach === 'in' ? 'כן' : ''])]));
+      return;
+    }
+    const cp = e.target.closest('[data-kids-copy]');
+    if (cp) {
+      const emails = [...new Set(D.inquiries.filter((x) => isKid(x) && !x.test && x.branch === cp.dataset.kidsCopy && x.email).map((x) => x.email))];
+      if (!emails.length) { toast('אין מיילים בחוג הזה'); return; }
+      try { await navigator.clipboard.writeText(emails.join(', ')); toast(`הועתקו ${emails.length} כתובות`); } catch (err) { prompt('העתיקו את הכתובות:', emails.join(', ')); }
+    }
   });
 
   load();
