@@ -15,6 +15,9 @@ add_action('rest_api_init', function () {
 	$can = function () { return ps_is_manager(); };
 	register_rest_route('ps/v1', '/admin/reach', ['methods' => 'POST', 'callback' => 'ps_admin_reach', 'permission_callback' => $can]);
 	register_rest_route('ps/v1', '/admin/reach/sync', ['methods' => 'POST', 'callback' => 'ps_admin_reach_sync', 'permission_callback' => $can]);
+	register_rest_route('ps/v1', '/admin/class-mail/preview', ['methods' => 'POST', 'callback' => 'ps_class_mail_preview', 'permission_callback' => $can]);
+	register_rest_route('ps/v1', '/admin/class-mail/test', ['methods' => 'POST', 'callback' => 'ps_class_mail_test', 'permission_callback' => $can]);
+	register_rest_route('ps/v1', '/admin/class-mail/send', ['methods' => 'POST', 'callback' => 'ps_class_mail_send', 'permission_callback' => $can]);
 });
 
 function ps_reach_cfg() {
@@ -236,4 +239,118 @@ function ps_admin_reach_sync() {
 	}
 	$ids = get_posts(['post_type' => 'ps_inquiry', 'post_status' => 'private', 'numberposts' => 5000, 'fields' => 'ids', 'meta_key' => '_ps_status', 'meta_value' => 'accepted']);
 	return ps_admin_ok(ps_reach_bulk($ids));
+}
+
+/* ------------------------------------------------------------------
+ * מייל להורי חוג: נבנה בעיצוב של האתר ונשלח דרך תוכנית השיווק לרשימת החוג
+ * (תבנית ← קמפיין ← רשימת החוג ← שליחה). בלי מגבלת 100 ביום של תיבת המייל.
+ * ------------------------------------------------------------------ */
+function ps_class_segment($branch) {
+	$c = ps_reach_cfg();
+	return isset($c['class_segments'][$branch]) ? (string) $c['class_segments'][$branch] : '';
+}
+
+function ps_class_mail_input(WP_REST_Request $req) {
+	$p = (array) $req->get_json_params();
+	$branch = isset($p['branch']) && isset(PS_BRANCHES[$p['branch']]) ? (string) $p['branch'] : '';
+	return [$branch, ps_mailing_fields($p)];
+}
+
+/** נושא ותוכן — כמו ״עדכון כללי״, עם שם החוג בראש המייל */
+function ps_class_mail_build($branch, $f) {
+	list($subject, $o) = ps_mailing_build('general', $f);
+	$o['kicker'] = 'הודעה להורי חוג ' . PS_BRANCHES[$branch]['he'];
+	unset($o['unsub']); // ההסרה מהרשימה — בתחתית שתוכנית השיווק מוסיפה לכל מייל
+	$o['note'] = 'קיבלתם את המייל כי ילדכם בחוג ' . PS_BRANCHES[$branch]['he'] . ' של מקהלת פרחי שמיים. שאלה? השיבו למייל הזה.';
+	return [$subject, $o];
+}
+
+/** כמה הורים ברשימת החוג (לפי תוכנית השיווק; בלי חיבור — לפי האתר) */
+function ps_class_mail_count($branch) {
+	$seg = ps_class_segment($branch);
+	if (ps_reach_ready() && $seg !== '') {
+		list($code, $d) = ps_reach_api('GET', '/segmentation/segments/' . rawurlencode($seg) . '/count');
+		if (ps_reach_ok($code) && isset($d['count'])) {
+			return (int) $d['count'];
+		}
+	}
+	$emails = [];
+	foreach (get_posts(['post_type' => 'ps_inquiry', 'post_status' => 'private', 'numberposts' => 3000, 'fields' => 'ids',
+		'meta_query' => [['key' => '_ps_branch', 'value' => $branch], ['key' => '_ps_status', 'value' => 'accepted']]]) as $id) {
+		$e = strtolower((string) get_post_meta($id, '_ps_email', true));
+		if ($e !== '' && !ps_is_test_title(get_post_field('post_title', $id))) {
+			$emails[$e] = 1;
+		}
+	}
+	return count($emails);
+}
+
+function ps_class_mail_preview(WP_REST_Request $req) {
+	list($branch, $f) = ps_class_mail_input($req);
+	if ($branch === '') {
+		return ps_private(ps_fail('invalid', 400, ['branch' => 'required']));
+	}
+	list($subject, $o) = ps_class_mail_build($branch, $f);
+	return ps_admin_ok(['subject' => $subject, 'html' => ps_mail_html('he', $o), 'count' => ps_class_mail_count($branch),
+		'ready' => ps_reach_ready() && ps_class_segment($branch) !== '', 'errors' => (object) ps_mailing_errors('general', $f)]);
+}
+
+function ps_class_mail_test(WP_REST_Request $req) {
+	list($branch, $f) = ps_class_mail_input($req);
+	if ($branch === '' || ($err = ps_mailing_errors('general', $f))) {
+		return ps_private(ps_fail('invalid', 400, $branch === '' ? ['branch' => 'required'] : $err));
+	}
+	list($subject, $o) = ps_class_mail_build($branch, $f);
+	$u = wp_get_current_user();
+	$ok = ps_send_mail($u->user_email, '[בדיקה] ' . $subject, 'he', $o, PS_PUBLIC_EMAIL);
+	return $ok ? ps_admin_ok(['to' => $u->user_email]) : ps_private(ps_fail('mail', 500));
+}
+
+function ps_class_mail_send(WP_REST_Request $req) {
+	list($branch, $f) = ps_class_mail_input($req);
+	if ($branch === '' || ($err = ps_mailing_errors('general', $f))) {
+		return ps_private(ps_fail('invalid', 400, $branch === '' ? ['branch' => 'required'] : $err));
+	}
+	$seg = ps_class_segment($branch);
+	if (!ps_reach_ready() || $seg === '') {
+		return ps_private(ps_fail('not_connected', 400));
+	}
+	$count = ps_class_mail_count($branch);
+	if ($count < 1) {
+		return ps_private(ps_fail('no_recipients', 400));
+	}
+	list($subject, $o) = ps_class_mail_build($branch, $f);
+	$label = PS_BRANCHES[$branch]['he'] . ' · ' . $subject . ' · ' . wp_date('j.n.Y');
+	list($code, $t) = ps_reach_api('POST', '/templates', ['title' => mb_substr($label, 0, 250), 'template_content' => ps_mail_html('he', $o)]);
+	if (!ps_reach_ok($code) || empty($t['uuid'])) {
+		return ps_private(ps_fail('reach_template', 502));
+	}
+	$pre = '';
+	foreach ($o['paras'] as $para) {
+		if (mb_strlen($para) > 12) { $pre = $para; break; }
+	}
+	list($code, $c) = ps_reach_api('POST', '/campaigns', ['sender_name' => 'מקהלת פרחי שמיים', 'sender_email' => PS_PUBLIC_EMAIL,
+		'title' => mb_substr('הורי חוג ' . $label, 0, 250), 'subject' => mb_substr($subject, 0, 250), 'template_uuid' => $t['uuid'],
+		'metadata' => ['preheader' => mb_substr($pre, 0, 250), 'source' => 'אזור הניהול באתר']]);
+	if (!ps_reach_ok($code) || empty($c['uuid'])) {
+		return ps_private(ps_fail('reach_campaign', 502));
+	}
+	list($code) = ps_reach_api('PATCH', '/campaigns/' . rawurlencode($c['uuid']), ['all_contacts' => false, 'segment_uuids' => [$seg]]);
+	if (!ps_reach_ok($code)) {
+		return ps_private(ps_fail('reach_audience', 502));
+	}
+	list($code, $sd) = ps_reach_api('POST', '/campaigns/' . rawurlencode($c['uuid']) . '/send');
+	if (!ps_reach_ok($code)) {
+		$why = is_array($sd) && isset($sd['message']) ? mb_substr((string) $sd['message'], 0, 200) : '';
+		return ps_private(ps_fail('reach_send', 502, ['why' => $why]));
+	}
+	// בהיסטוריית הדיוורים
+	$id = wp_insert_post(['post_type' => 'ps_mailing', 'post_status' => 'private', 'post_title' => $subject], true);
+	if (!is_wp_error($id)) {
+		foreach (['tpl' => 'class', 'branch' => $branch, 'fields' => $f, 'recipients' => [], 'total' => $count, 'pos' => $count, 'ok' => $count, 'fail' => 0,
+			'status' => 'done', 'via' => 'reach', 'campaign' => $c['uuid'], 'by' => wp_get_current_user()->display_name] as $k => $v) {
+			update_post_meta($id, '_ps_' . $k, $v);
+		}
+	}
+	return ps_admin_ok(['count' => $count, 'mailing' => !is_wp_error($id) ? ps_mailing_row(get_post($id)) : null]);
 }

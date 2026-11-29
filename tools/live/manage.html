@@ -401,6 +401,37 @@
   </form>
 </dialog>
 
+<!-- מייל להורי חוג (נשלח דרך תוכנית השיווק) -->
+<dialog class="mdl mdl-wide" data-cm-dlg aria-labelledby="cm-title">
+  <form class="mdl-box" data-cm-form novalidate>
+    <header class="mdl-head"><h2 id="cm-title" data-cm-title>מייל להורי החוג</h2><button type="button" class="mdl-x" data-close aria-label="סגירה">×</button></header>
+    <p class="mail-to" data-cm-to></p>
+    <div class="cm-grid">
+      <div class="cm-fields">
+        <label>נושא המייל<input name="subject" maxlength="160" required placeholder="למשל: חזרה ביום רביעי — שינוי שעה"></label>
+        <label>כותרת בתוך המייל (רשות — אחרת הנושא)<input name="title" maxlength="140"></label>
+        <label>התוכן<textarea name="text" rows="8" maxlength="3000" required placeholder="שורה ריקה מתחילה פסקה חדשה"></textarea></label>
+        <div class="grid">
+          <label>טקסט על כפתור (רשות)<input name="button" maxlength="40" placeholder="למשל: לפרטים"></label>
+          <label>קישור לכפתור (רשות)<input name="link" type="url" dir="ltr" placeholder="https://…"></label>
+        </div>
+        <label class="file-drop">מודעה או מסמך (רשות) — תמונה (JPG / PNG) או PDF<input type="file" accept=".jpg,.jpeg,.png,.pdf" data-cm-file></label>
+        <p class="file-line" data-cm-fileline hidden></p>
+      </div>
+      <div class="cm-preview">
+        <p class="preview-label">כך ייראה המייל <span data-cm-subject></span></p>
+        <iframe class="mail-frame" title="תצוגה מקדימה של המייל" data-cm-frame></iframe>
+      </div>
+    </div>
+    <p class="form-msg" role="status" data-cm-msg></p>
+    <div class="mdl-actions">
+      <button class="btn btn-primary" type="submit" data-cm-send><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>שליחה לכל ההורים</button>
+      <button type="button" class="btn btn-light" data-cm-test>שליחת בדיקה אליי</button>
+      <button type="button" class="btn btn-light" data-close>סגירה</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

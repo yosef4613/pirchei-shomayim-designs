@@ -383,7 +383,7 @@
     classes: { topic: 'classes', fields: [['title', 'שם החוג', true, 'text', 'למשל: חוג מקהלה בגבעת שאול'], ['place', 'מקום', true], ['ages', 'גילאים', true, 'text', '8–12'], ['times', 'ימים ושעות (רשות)', false], ['text', 'פרטים נוספים (רשות)', false, 'textarea'], ['link', 'קישור להרשמה (רשות — אחרת: טופס החוגים באתר)', false, 'url', 'https://'], ['button', 'טקסט הכפתור (רשות)', false, 'text', 'לפרטים ולהשארת פרטים']] },
     general: { topic: '', fields: [['subject', 'נושא המייל', true], ['title', 'כותרת בתוך המייל (רשות)', false], ['text', 'התוכן — שורה ריקה מתחילה פסקה חדשה', true, 'textarea'], ['link', 'קישור (רשות)', false, 'url', 'https://'], ['button', 'טקסט הכפתור (רשות)', false, 'text', 'לפרטים']] },
   };
-  const TPL_LABEL = { songs: 'שיר חדש', shows: 'הופעה', classes: 'חוג חדש', general: 'עדכון כללי' };
+  const TPL_LABEL = { songs: 'שיר חדש', shows: 'הופעה', classes: 'חוג חדש', general: 'עדכון כללי', class: 'הורי חוג' };
   const mf = $('[data-mail-form]'); const mBox = $('[data-tpl-fields]'); const mMsg = $('[data-mail-msg]');
   const frame = $('[data-mail-frame]'); const sendBtn = $('[data-mail-send]');
   let mFile = { url: '', kind: '', name: '' }; let mCount = 0; let mSubject = '';
@@ -539,7 +539,7 @@
     $('[data-mailings]').innerHTML = all.map((m) => `<tr>
       <td data-label="תאריך">${esc(fmtDate(m.date))}</td>
       <td data-label="נושא"><div class="cell-main">${esc(m.subject)}</div>${m.by ? `<div class="cell-sub"><span>נשלח ע״י ${esc(m.by)}</span></div>` : ''}</td>
-      <td data-label="סוג">${esc(TPL_LABEL[m.tpl] || '')}</td>
+      <td data-label="סוג">${esc((TPL_LABEL[m.tpl] || '') + (m.branch && BRANCHES[m.branch] ? ' ' + BRANCHES[m.branch][0] : ''))}</td>
       <td data-label="נשלח">${m.ok} מתוך ${m.total}${m.fail ? ` <span class="mail-flag">(${m.fail} נכשלו)</span>` : ''}</td>
       <td data-label="מצב"><span class="state ${m.status === 'done' ? 'ok' : 'wait'}">${esc(STATUS_LABEL[m.status] || m.status)}</span>${m.status !== 'done' ? ` <button type="button" class="link-btn" data-resume="${m.id}">המשך שליחה</button>` : ''}</td>
     </tr>`).join('');
@@ -1155,7 +1155,7 @@
       const [n, c] = BRANCHES[id];
       return `<section class="kid-group" data-group="${id}">
         <div class="kid-group-head"><h2>${esc(n)} <small>· ${esc(c)} · ${list.length} ${list.length === 1 ? 'ילד' : 'ילדים'}</small></h2>
-          <div class="kid-group-acts"><button type="button" class="btn btn-light" data-kids-copy="${id}">${icon('copy')}העתקת המיילים</button><button type="button" class="btn btn-light" data-kids-export="${id}">${icon('download')}ייצוא לאקסל</button></div></div>
+          <div class="kid-group-acts"><button type="button" class="btn btn-primary" data-class-mail="${id}">${icon('send')}שליחת מייל להורים</button><button type="button" class="btn btn-light" data-kids-copy="${id}">${icon('copy')}העתקת המיילים</button><button type="button" class="btn btn-light" data-kids-export="${id}">${icon('download')}ייצוא לאקסל</button></div></div>
         <div class="table-wrap"><table class="inq-table kids-table"><caption class="sr">ילדי חוג ${esc(n)}</caption>
           <thead><tr><th scope="col">ילד</th><th scope="col">הורה</th><th scope="col">תאריך</th><th scope="col">סטטוס</th><th scope="col">הערה פנימית</th><th scope="col"><span class="sr">פעולות</span></th></tr></thead>
           <tbody>${list.map(kidRow).join('')}</tbody></table></div></section>`;
@@ -1167,6 +1167,8 @@
   });
   qKids.addEventListener('input', renderKids);
   $('#panel-kids').addEventListener('click', async (e) => {
+    const cm = e.target.closest('[data-class-mail]');
+    if (cm) { openClassMail(cm.dataset.classMail); return; }
     const ex = e.target.closest('[data-kids-export]');
     if (ex) {
       const id = ex.dataset.kidsExport;
@@ -1180,6 +1182,86 @@
       const emails = [...new Set(D.inquiries.filter((x) => isKid(x) && !x.test && x.branch === cp.dataset.kidsCopy && x.email).map((x) => x.email))];
       if (!emails.length) { toast('אין מיילים בחוג הזה'); return; }
       try { await navigator.clipboard.writeText(emails.join(', ')); toast(`הועתקו ${emails.length} כתובות`); } catch (err) { prompt('העתיקו את הכתובות:', emails.join(', ')); }
+    }
+  });
+
+
+  /* ---------- מייל להורי חוג — נשלח דרך תוכנית השיווק לרשימת החוג ---------- */
+  const cmDlg = $('[data-cm-dlg]'); const cmf = $('[data-cm-form]'); const cmMsg = $('[data-cm-msg]'); const cmSend = $('[data-cm-send]');
+  const cmFileInput = $('[data-cm-file]'); const cmFileLine = $('[data-cm-fileline]');
+  let cmBranch = ''; let cmFile = { url: '', kind: '', name: '' }; let cmT; let cmCount = 0; let cmReady = false; let cmSent = false;
+  const cmFields = () => ({ subject: cmf.elements.subject.value.trim(), title: cmf.elements.title.value.trim(), text: cmf.elements.text.value, button: cmf.elements.button.value.trim(), link: cmf.elements.link.value.trim(), file: cmFile.url, file_kind: cmFile.kind });
+  async function cmPreview() {
+    try {
+      const r = await api('admin/class-mail/preview', { branch: cmBranch, fields: cmFields() });
+      cmCount = r.count || 0; cmReady = !!r.ready;
+      $('[data-cm-subject]').textContent = r.subject ? `· נושא: ${r.subject}` : '';
+      $('[data-cm-frame]').srcdoc = r.html;
+      const n = BRANCHES[cmBranch][0];
+      $('[data-cm-to]').textContent = !cmReady ? 'השליחה לחוג עובדת אחרי חיבור לתוכנית השיווק (בתיבה ״רשימות התפוצה של החוגים״). בינתיים אפשר לנסח ולשלוח בדיקה אליכם.'
+        : cmCount ? `יישלח ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} ברשימת התפוצה של חוג ${n}` : `ברשימת התפוצה של חוג ${n} עוד אין הורים. מסמנים ילדים ״התקבל לחוג״ — וההורים נכנסים לרשימה.`;
+      cmSend.disabled = cmSent || !cmReady || !cmCount;
+    } catch (err) { /* התצוגה תתעדכן בפעם הבאה */ }
+  }
+  const cmSchedule = () => { clearTimeout(cmT); cmT = setTimeout(cmPreview, 450); };
+  function openClassMail(id) {
+    cmBranch = id; cmSent = false; cmf.reset(); cmFile = { url: '', kind: '', name: '' }; cmFileLine.hidden = true;
+    cmMsg.textContent = ''; cmMsg.classList.remove('is-error'); $$('[aria-invalid]', cmf).forEach((el) => el.removeAttribute('aria-invalid'));
+    $('[data-cm-title]').textContent = `מייל להורי חוג ${BRANCHES[id][0]}`;
+    $('[data-cm-to]').textContent = 'בודק כמה הורים ברשימה…'; cmSend.disabled = true;
+    cmDlg.showModal(); cmf.elements.subject.focus(); cmPreview();
+  }
+  cmf.addEventListener('input', (e) => { if (e.target !== cmFileInput) cmSchedule(); });
+  const cmShowFile = () => {
+    cmFileLine.hidden = !cmFile.url;
+    cmFileLine.innerHTML = cmFile.url ? `${cmFile.kind === 'pdf' ? 'מסמך PDF' : 'תמונה'} מצורף: <b>${esc(cmFile.name)}</b> <button type="button" class="link-btn" data-cm-file-remove>הסרה</button>` : '';
+  };
+  cmFileInput.addEventListener('change', async () => {
+    const file = cmFileInput.files[0]; if (!file) return;
+    if (file.size > 6 * 1024 * 1024) { toast('הקובץ גדול מדי (עד 6MB)'); cmFileInput.value = ''; return; }
+    cmFileLine.hidden = false; cmFileLine.textContent = 'מעלה את הקובץ…';
+    try {
+      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const up = await api('admin/upload', { name: file.name, data });
+      cmFile = { url: up.url, kind: up.kind, name: file.name }; cmShowFile(); cmPreview();
+    } catch (err) {
+      cmFile = { url: '', kind: '', name: '' }; cmFileLine.hidden = false;
+      cmFileLine.textContent = err.status === 415 ? 'אפשר לצרף רק תמונה (JPG או PNG) או PDF.' : 'ההעלאה לא הצליחה. נסו שוב.';
+    } finally { cmFileInput.value = ''; }
+  });
+  cmFileLine.addEventListener('click', (e) => { if (e.target.closest('[data-cm-file-remove]')) { cmFile = { url: '', kind: '', name: '' }; cmShowFile(); cmPreview(); } });
+  const cmCheck = () => {
+    const f = cmf.elements; const bad = [];
+    if (!f.subject.value.trim()) bad.push(f.subject);
+    if (!f.text.value.trim()) bad.push(f.text);
+    if (f.link.value.trim() && !/^https?:\/\/\S+$/i.test(f.link.value.trim())) bad.push(f.link);
+    [f.subject, f.text, f.link].forEach((el) => (bad.includes(el) ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
+    if (bad.length) { cmMsg.classList.add('is-error'); cmMsg.textContent = 'צריך נושא ותוכן (ובקישור — כתובת מלאה).'; bad[0].focus(); return false; }
+    cmMsg.classList.remove('is-error'); return true;
+  };
+  $('[data-cm-test]').addEventListener('click', async () => {
+    if (!cmCheck()) return;
+    cmMsg.textContent = 'שולח בדיקה…';
+    try { const r = await api('admin/class-mail/test', { branch: cmBranch, fields: cmFields() }); cmMsg.textContent = `נשלח מייל בדיקה אל ${r.to}.`; }
+    catch (err) { cmMsg.classList.add('is-error'); cmMsg.textContent = 'מייל הבדיקה לא נשלח. נסו שוב.'; }
+  });
+  cmf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (cmSent || !cmCheck()) return;
+    const n = BRANCHES[cmBranch][0];
+    if (!confirm(`לשלוח את המייל ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} בחוג ${n}?\nאחרי השליחה אי אפשר לבטל.`)) return;
+    cmSend.disabled = true; cmMsg.classList.remove('is-error'); cmMsg.textContent = 'שולח…';
+    try {
+      const r = await api('admin/class-mail/send', { branch: cmBranch, fields: cmFields() });
+      cmSent = true;
+      cmMsg.textContent = `נשלח ל־${r.count} ${r.count === 1 ? 'הורה' : 'הורים'} בחוג ${n}. המיילים יוצאים תוך כמה דקות.`;
+      if (r.mailing) { D.mailings = [r.mailing, ...(D.mailings || [])]; renderMailings(); }
+      toast(`המייל נשלח להורי חוג ${n}`);
+    } catch (err) {
+      cmSend.disabled = false; cmMsg.classList.add('is-error');
+      const c = err.message;
+      cmMsg.textContent = c === 'not_connected' ? 'צריך קודם לחבר את האתר לתוכנית השיווק.' : c === 'no_recipients' ? 'עוד אין הורים ברשימה של החוג.'
+        : c === 'reach_send' ? `תוכנית השיווק לא שלחה את המייל${err.data && err.data.errors && err.data.errors.why ? ': ' + err.data.errors.why : ''}. אולי הגעתם למכסה החודשית.` : 'השליחה לא הצליחה. נסו שוב בעוד דקה.';
     }
   });
 

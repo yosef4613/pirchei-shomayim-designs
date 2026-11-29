@@ -264,8 +264,8 @@ function ps_mailing_row($p) {
 	$m = function ($k) use ($p) { return get_post_meta($p->ID, '_ps_' . $k, true); };
 	return [
 		'id' => $p->ID, 'subject' => $p->post_title, 'tpl' => (string) $m('tpl'), 'date' => get_post_time('c', true, $p),
-		'total' => count((array) $m('recipients')), 'pos' => (int) $m('pos'), 'ok' => (int) $m('ok'), 'fail' => (int) $m('fail'),
-		'status' => (string) $m('status'), 'by' => (string) $m('by'),
+		'total' => $m('total') !== '' ? (int) $m('total') : count((array) $m('recipients')), 'pos' => (int) $m('pos'), 'ok' => (int) $m('ok'), 'fail' => (int) $m('fail'),
+		'status' => (string) $m('status'), 'by' => (string) $m('by'), 'branch' => (string) $m('branch'), 'via' => (string) $m('via'),
 	];
 }
 
