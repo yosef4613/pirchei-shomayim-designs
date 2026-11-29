@@ -45,8 +45,20 @@ function ps_main_domain_redirect() {
 	if ($main === '' || $host === $main || !in_array($host, PS_OUR_HOSTS, true) || strpos($uri, '/.well-known/acme-challenge/') === 0) {
 		return;
 	}
+	// זמני (עד 1.12.2026): שרתי ההאצה של הוסטינגר עוד זוכרים הפניה ישנה מהכתובת החדשה לאנגלית.
+	// מי שמגיע כך לעמוד באנגלית בכתובת הישנה — ולא מחיפוש בגוגל — חוזר לעמוד בעברית (עם ?l=he, כתובת שלא נשמרה בזיכרון)
+	if (time() < 1796083200 && preg_match('~^/en(/[^?]*)?$~', $uri, $mm)) {
+		$ref = isset($_SERVER['HTTP_REFERER']) ? strtolower((string) parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST)) : '';
+		if (!preg_match('~(^|\.)(google|bing|duckduckgo|yahoo|yandex)\.~', $ref)) {
+			$he = isset($mm[1]) && $mm[1] !== '' ? $mm[1] : '/';
+			$map = ps_page_map();
+			header('Location: https://' . $main . (isset($map[$he]) ? $he : '/') . '?l=he', true, 302);
+			header('Cache-Control: no-store');
+			exit;
+		}
+	}
 	header('Location: https://' . $main . $uri, true, 301);
-	header('Cache-Control: public, max-age=3600');
+	header('Cache-Control: no-cache, max-age=0'); // הפניות לא נשמרות בזיכרון של שרתי ההאצה — אחרת שינוי לוקח יום
 	exit;
 }
 
