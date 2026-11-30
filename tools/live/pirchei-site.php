@@ -33,7 +33,7 @@ define('PS_PAGES', ABSPATH . 'ps/pages/');
  * הכתובת הראשית: pirchei-shomayim.com. פרחישמים.com (וגם www) מפנים אליה — קישורים ישנים ממשיכים לעבוד.
  */
 const PS_OUR_HOSTS = ['pirchei-shomayim.com', 'www.pirchei-shomayim.com', 'xn--cebeaqd7a2ak.com', 'www.xn--cebeaqd7a2ak.com'];
-const PS_OLD_DOMAIN_OPEN = false; // זמני, עד שנטפרי יאשרו את pirchei-shomayim.com — אז מחזירים ל־false (הכתובת הישנה תפנה שוב לחדשה)
+const PS_OLD_DOMAIN_OPEN = true; // הכתובת הישנה מציגה את כל האתר בלי הפניה (נפתחת לכולם, גם בנטפרי). להחזרת ההפניה לכתובת החדשה: false
 
 function ps_main_domain_redirect() {
 	$method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
