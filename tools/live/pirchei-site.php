@@ -33,6 +33,7 @@ define('PS_PAGES', ABSPATH . 'ps/pages/');
  * הכתובת הראשית: pirchei-shomayim.com. פרחישמים.com (וגם www) מפנים אליה — קישורים ישנים ממשיכים לעבוד.
  */
 const PS_OUR_HOSTS = ['pirchei-shomayim.com', 'www.pirchei-shomayim.com', 'xn--cebeaqd7a2ak.com', 'www.xn--cebeaqd7a2ak.com'];
+const PS_OLD_DOMAIN_OPEN = true; // זמני, עד שנטפרי יאשרו את pirchei-shomayim.com — אז מחזירים ל־false (הכתובת הישנה תפנה שוב לחדשה)
 
 function ps_main_domain_redirect() {
 	$method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
@@ -45,6 +46,7 @@ function ps_main_domain_redirect() {
 	if ($main === '' || $host === $main || !in_array($host, PS_OUR_HOSTS, true) || strpos($uri, '/.well-known/acme-challenge/') === 0) {
 		return;
 	}
+	$old = $host === 'xn--cebeaqd7a2ak.com' || $host === 'www.xn--cebeaqd7a2ak.com';
 	// זמני (עד 1.12.2026): שרתי ההאצה של הוסטינגר עוד זוכרים הפניה ישנה מהכתובת החדשה לאנגלית.
 	// מי שמגיע כך לעמוד באנגלית בכתובת הישנה — ולא מחיפוש בגוגל — חוזר לעמוד בעברית (עם ?l=he, כתובת שלא נשמרה בזיכרון)
 	if (time() < 1796083200 && preg_match('~^/en(/[^?]*)?$~', $uri, $mm)) {
@@ -52,10 +54,22 @@ function ps_main_domain_redirect() {
 		if (!preg_match('~(^|\.)(google|bing|duckduckgo|yahoo|yandex)\.~', $ref)) {
 			$he = isset($mm[1]) && $mm[1] !== '' ? $mm[1] : '/';
 			$map = ps_page_map();
-			header('Location: https://' . $main . (isset($map[$he]) ? $he : '/') . '?l=he', true, 302);
+			header('Location: https://' . ($old && PS_OLD_DOMAIN_OPEN ? 'xn--cebeaqd7a2ak.com' : $main) . (isset($map[$he]) ? $he : '/') . '?l=he', true, 302);
 			header('Cache-Control: no-store');
 			exit;
 		}
+	}
+	// זמני: נטפרי עוד לא אישרו את הכתובת החדשה — הכתובת הישנה מציגה את כל האתר בלי הפניה,
+	// חוץ מאזור הניהול והכניסה (שעובדים רק בכתובת הראשית). www עובר לכתובת בלי www.
+	if ($old && PS_OLD_DOMAIN_OPEN) {
+		$path = (string) parse_url($uri, PHP_URL_PATH);
+		$admin = preg_match('~^/(manage|wp-admin|wp-login\.php|confirm)(/|$|\?)~', $path . '/') || isset($_GET['login']) || isset($_GET['ps_admin']);
+		if (!$admin && $host === 'xn--cebeaqd7a2ak.com') {
+			return;
+		}
+		header('Location: https://' . ($admin ? $main : 'xn--cebeaqd7a2ak.com') . $uri, true, $admin ? 302 : 301);
+		header('Cache-Control: no-cache, max-age=0');
+		exit;
 	}
 	header('Location: https://' . $main . $uri, true, 301);
 	header('Cache-Control: no-cache, max-age=0'); // הפניות לא נשמרות בזיכרון של שרתי ההאצה — אחרת שינוי לוקח יום
