@@ -168,7 +168,8 @@ function ps_send_file($file, $status = 200, $head_only = false, $type = 'text/ht
 		return;
 	}
 	$body = ps_render_page($file);
-	$etag = '"' . md5($body) . '"';
+	// ״h2״ = גרסת הכותרות: כשהכותרות משתנות, שרתי ההאצה מקבלים עותק מלא חדש ולא ״לא השתנה״
+	$etag = '"' . md5($body) . '-h2"';
 	http_response_code($status);
 	header('Content-Type: ' . $type);
 	if ($cache) {
@@ -272,7 +273,9 @@ function ps_security_headers() {
 		return;
 	}
 	header_remove('X-Powered-By');
+	header('Strict-Transport-Security: max-age=31536000'); // הדפדפן זוכר לפתוח את האתר רק בחיבור מאובטח
 	header('X-Frame-Options: SAMEORIGIN');
+	header('X-XSS-Protection: 1; mode=block');
 	header('X-Content-Type-Options: nosniff');
 	header('Referrer-Policy: strict-origin-when-cross-origin');
 	header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');

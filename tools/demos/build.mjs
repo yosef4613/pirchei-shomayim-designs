@@ -915,9 +915,7 @@ cpSync(join(ROOT, 'tools', 'live', 'pirchei-site.php'), join(DIST, 'wp-content',
 cpSync(join(ROOT, 'tools', 'live', 'pirchei'), join(DIST, 'wp-content', 'mu-plugins', 'pirchei'), { recursive: true });
 write(join(DIST, 'robots.txt'), `User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=no
-Disallow: /wp-admin/
-Allow: /wp-admin/admin-ajax.php
-Disallow: /ps/pages/
+Allow: /
 
 Sitemap: ${LIVE}sitemap.xml
 `);
