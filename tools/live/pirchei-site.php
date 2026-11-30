@@ -261,6 +261,24 @@ function ps_render_page($file) {
 	}, $extra);
 	return str_replace('<!--PS_EXTRA_DATA-->', '<script>window.PS_EXTRA_SONGS=' . wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . ';</script>', $body);
 }
+
+/**
+ * כותרות אבטחה לכל תשובה של האתר (דפים, הפניות, אזור הניהול):
+ * אסור להציג את האתר בתוך מסגרת של אתר אחר, לא חושפים גרסת שרת, ולא שולחים כתובות מלאות לאתרים אחרים.
+ * בלי כללים שמגבילים סקריפטים — כדי לא לשבור את הנגן, הכניסה עם גוגל והגופנים.
+ */
+function ps_security_headers() {
+	if (PHP_SAPI === 'cli' || headers_sent()) {
+		return;
+	}
+	header_remove('X-Powered-By');
+	header('X-Frame-Options: SAMEORIGIN');
+	header('X-Content-Type-Options: nosniff');
+	header('Referrer-Policy: strict-origin-when-cross-origin');
+	header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+	header("Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests");
+}
+ps_security_headers();
 ps_serve_static();
 
 // מכאן — רק כשוורדפרס ממשיך לטעון (טפסים, כניסה, אזור הניהול). הדפים הקבועים כבר הוגשו למעלה
