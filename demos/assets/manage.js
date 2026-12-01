@@ -539,7 +539,7 @@
     $('[data-mailings]').innerHTML = all.map((m) => `<tr>
       <td data-label="תאריך">${esc(fmtDate(m.date))}</td>
       <td data-label="נושא"><div class="cell-main">${esc(m.subject)}</div>${m.by ? `<div class="cell-sub"><span>נשלח ע״י ${esc(m.by)}</span></div>` : ''}</td>
-      <td data-label="סוג">${esc((TPL_LABEL[m.tpl] || '') + (m.branch && BRANCHES[m.branch] ? ' ' + BRANCHES[m.branch][0] : ''))}</td>
+      <td data-label="סוג">${esc(m.branch === 'all' ? 'הורי כל החוגים' : (TPL_LABEL[m.tpl] || '') + (m.branch && BRANCHES[m.branch] ? ' ' + BRANCHES[m.branch][0] : ''))}</td>
       <td data-label="נשלח">${m.ok} מתוך ${m.total}${m.fail ? ` <span class="mail-flag">(${m.fail} נכשלו)</span>` : ''}</td>
       <td data-label="מצב"><span class="state ${m.status === 'done' ? 'ok' : 'wait'}">${esc(STATUS_LABEL[m.status] || m.status)}</span>${m.status !== 'done' ? ` <button type="button" class="link-btn" data-resume="${m.id}">המשך שליחה</button>` : ''}</td>
     </tr>`).join('');
@@ -729,6 +729,7 @@
   /* ---------- חלונות ---------- */
   document.addEventListener('click', (e) => { const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(); });
   const EMAIL1 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const INVISIBLE = /[\u00A0\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
   const isPhone = (v) => /^[\d\s\-+().\/]+$/.test(v) && v.replace(/\D/g, '').length >= 9;
   const lostZero = (d) => (d.length === 9 && d[0] !== '0') || (d.length === 8 && '23489'.includes(d[0])); // אקסל מוחק את האפס שבהתחלה
   const digits10 = (v) => { let p = String(v || '').replace(/\D/g, ''); if (p.startsWith('972') && p.length >= 11) p = '0' + p.slice(3); if (lostZero(p)) p = '0' + p; return p.slice(0, 10); };
@@ -772,14 +773,16 @@
   kf.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = kf.elements; const d = {};
-    KID_KEYS.forEach((k) => { d[k] = f[k].value.trim(); });
+    // סימני כיוון ותווים בלתי נראים (נשארים לפעמים אחרי החלפת שפת מקלדת) — לא נחשבים תוכן
+    KID_KEYS.forEach((k) => { d[k] = f[k].value.replace(INVISIBLE, ' ').trim(); });
+    d.email = d.email.replace(/\s+/g, '');
     $$('[aria-invalid]', kf).forEach((el) => el.removeAttribute('aria-invalid'));
     const bad = (el, msg) => { el.setAttribute('aria-invalid', 'true'); el.focus(); kMsg.classList.add('is-error'); kMsg.textContent = msg; };
     if (!d.branch) return bad(f.branch, 'בחרו חוג.');
     if (!d.child && !d.parent) return bad(f.child, 'צריך לפחות את השם של הילד או של ההורה.');
     if (d.age && !(+d.age >= 3 && +d.age <= 18)) return bad(f.age, 'גיל בין 3 ל־18 (או להשאיר ריק).');
     if (d.phone && d.phone.replace(/\D/g, '').length < 9) return bad(f.phone, 'מספר הטלפון לא נראה שלם.');
-    if (d.email && !EMAIL1.test(d.email)) return bad(f.email, 'כתובת המייל לא תקינה.');
+    if (d.email && !EMAIL1.test(d.email)) return bad(f.email, 'כתובת המייל לא תקינה. המייל לא חובה — אפשר גם למחוק אותו ולהשאיר ריק.');
     kMsg.classList.remove('is-error'); kMsg.textContent = 'שומר…';
     const btn = $('[data-kid-submit]'); btn.disabled = true;
     try {
@@ -801,7 +804,7 @@
     } catch (err) {
       const er = (err.data && err.data.errors) || {};
       kMsg.classList.add('is-error');
-      kMsg.textContent = er.branch ? 'בחרו חוג.' : er.child ? 'צריך את השם של הילד או של ההורה.' : er.email ? 'כתובת המייל לא תקינה.' : er.phone ? 'מספר הטלפון לא תקין.' : er.age ? 'הגיל לא תקין.' : 'השמירה לא הצליחה. נסו שוב.';
+      kMsg.textContent = er.branch ? 'בחרו חוג.' : er.child ? 'צריך את השם של הילד או של ההורה.' : er.email ? 'כתובת המייל לא תקינה. המייל לא חובה — אפשר גם למחוק אותו ולהשאיר ריק.' : er.phone ? 'מספר הטלפון לא תקין.' : er.age ? 'הגיל לא תקין.' : 'השמירה לא הצליחה. נסו שוב.';
     } finally { btn.disabled = false; }
   });
 
@@ -1190,6 +1193,9 @@
   const cmDlg = $('[data-cm-dlg]'); const cmf = $('[data-cm-form]'); const cmMsg = $('[data-cm-msg]'); const cmSend = $('[data-cm-send]');
   const cmFileInput = $('[data-cm-file]'); const cmFileLine = $('[data-cm-fileline]');
   let cmBranch = ''; let cmFile = { url: '', kind: '', name: '' }; let cmT; let cmCount = 0; let cmReady = false; let cmSent = false;
+  // חוג אחד, או ״all״ — כל ילדי החוגים במייל אחד
+  const cmOf = () => (cmBranch === 'all' ? 'כל החוגים' : 'חוג ' + BRANCHES[cmBranch][0]);
+  const cmIn = () => (cmBranch === 'all' ? 'בכל החוגים' : 'בחוג ' + BRANCHES[cmBranch][0]);
   const cmFields = () => ({ subject: cmf.elements.subject.value.trim(), title: cmf.elements.title.value.trim(), text: cmf.elements.text.value, button: cmf.elements.button.value.trim(), link: cmf.elements.link.value.trim(), file: cmFile.url, file_kind: cmFile.kind });
   async function cmPreview() {
     try {
@@ -1197,9 +1203,9 @@
       cmCount = r.count || 0; cmReady = !!r.ready;
       $('[data-cm-subject]').textContent = r.subject ? `· נושא: ${r.subject}` : '';
       $('[data-cm-frame]').srcdoc = r.html;
-      const n = BRANCHES[cmBranch][0];
       $('[data-cm-to]').textContent = !cmReady ? 'השליחה לחוג עובדת אחרי חיבור לתוכנית השיווק (בתיבה ״רשימות התפוצה של החוגים״). בינתיים אפשר לנסח ולשלוח בדיקה אליכם.'
-        : cmCount ? `יישלח ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} ברשימת התפוצה של חוג ${n}` : `ברשימת התפוצה של חוג ${n} עוד אין הורים. מסמנים ילדים ״התקבל לחוג״ — וההורים נכנסים לרשימה.`;
+        : cmCount ? (cmBranch === 'all' ? `יישלח ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} — ההורים של כל ילדי החוגים (הורה עם שני ילדים מקבל פעם אחת)` : `יישלח ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} ברשימת התפוצה של ${cmOf()}`)
+        : `ברשימת התפוצה של ${cmOf()} עוד אין הורים. מסמנים ילדים ״התקבל לחוג״ — וההורים נכנסים לרשימה.`;
       cmSend.disabled = cmSent || !cmReady || !cmCount;
     } catch (err) { /* התצוגה תתעדכן בפעם הבאה */ }
   }
@@ -1207,7 +1213,7 @@
   function openClassMail(id) {
     cmBranch = id; cmSent = false; cmf.reset(); cmFile = { url: '', kind: '', name: '' }; cmFileLine.hidden = true;
     cmMsg.textContent = ''; cmMsg.classList.remove('is-error'); $$('[aria-invalid]', cmf).forEach((el) => el.removeAttribute('aria-invalid'));
-    $('[data-cm-title]').textContent = `מייל להורי חוג ${BRANCHES[id][0]}`;
+    $('[data-cm-title]').textContent = id === 'all' ? 'מייל להורים של כל ילדי החוגים' : `מייל להורי חוג ${BRANCHES[id][0]}`;
     $('[data-cm-to]').textContent = 'בודק כמה הורים ברשימה…'; cmSend.disabled = true;
     cmDlg.showModal(); cmf.elements.subject.focus(); cmPreview();
   }
@@ -1248,15 +1254,14 @@
   cmf.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (cmSent || !cmCheck()) return;
-    const n = BRANCHES[cmBranch][0];
-    if (!confirm(`לשלוח את המייל ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} בחוג ${n}?\nאחרי השליחה אי אפשר לבטל.`)) return;
+    if (!confirm(`לשלוח את המייל ל־${cmCount} ${cmCount === 1 ? 'הורה' : 'הורים'} ${cmIn()}?\nאחרי השליחה אי אפשר לבטל.`)) return;
     cmSend.disabled = true; cmMsg.classList.remove('is-error'); cmMsg.textContent = 'שולח…';
     try {
       const r = await api('admin/class-mail/send', { branch: cmBranch, fields: cmFields() });
       cmSent = true;
-      cmMsg.textContent = `נשלח ל־${r.count} ${r.count === 1 ? 'הורה' : 'הורים'} בחוג ${n}. המיילים יוצאים תוך כמה דקות.`;
+      cmMsg.textContent = `נשלח ל־${r.count} ${r.count === 1 ? 'הורה' : 'הורים'} ${cmIn()}. המיילים יוצאים תוך כמה דקות.`;
       if (r.mailing) { D.mailings = [r.mailing, ...(D.mailings || [])]; renderMailings(); }
-      toast(`המייל נשלח להורי חוג ${n}`);
+      toast(`המייל נשלח להורים ${cmIn()}`);
     } catch (err) {
       cmSend.disabled = false; cmMsg.classList.add('is-error');
       const c = err.message;

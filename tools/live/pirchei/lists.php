@@ -56,7 +56,8 @@ function ps_inq_clean($p, $strict) {
 		'child'  => ps_text(isset($p['child']) ? $p['child'] : ''),
 		'parent' => ps_text(isset($p['parent']) ? $p['parent'] : ''),
 		'phone'  => ps_phone_fix(ps_text(isset($p['phone']) ? $p['phone'] : '', 60)),
-		'email'  => trim(strtolower((string) (isset($p['email']) ? $p['email'] : ''))),
+		// בלי רווחים וסימני כיוון בלתי נראים (נשארים לפעמים אחרי החלפת שפת מקלדת)
+		'email'  => strtolower((string) preg_replace('/[\s\x{00A0}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]+/u', '', (string) (isset($p['email']) ? $p['email'] : ''))),
 		'age'    => isset($p['age']) && $p['age'] !== '' ? (int) $p['age'] : 0,
 		'cheder' => ps_text(isset($p['cheder']) ? $p['cheder'] : ''),
 		'grade'  => ps_text(isset($p['grade']) ? $p['grade'] : '', 20),

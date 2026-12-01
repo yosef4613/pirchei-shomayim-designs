@@ -542,7 +542,9 @@ function ps_rest_inquiry(WP_REST_Request $req) {
 	$notify_to = ps_notify_list();
 	if ($test) {
 		$tester = function_exists('ps_cookie_user') ? ps_cookie_user() : 0;
-		$notify_to = ($tester && ps_is_manager(get_userdata($tester))) ? [get_userdata($tester)->user_email] : array_slice($notify_to, 0, 1);
+		// לא ידוע מי בודק (למשל מחובר בכתובת אחרת) — לכל מקבלי ההתראות חוץ ממרדכי
+		$others = array_values(array_diff($notify_to, [PS_CHOIR_EMAIL]));
+		$notify_to = ($tester && ps_is_manager(get_userdata($tester))) ? [get_userdata($tester)->user_email] : ($others ? $others : array_slice($notify_to, 0, 1));
 	}
 	$mailed = ps_send_mail($notify_to, $test . 'פנייה חדשה לחוג ' . $branch_he . ': ' . $kid . ' (' . $d['age'] . ')', 'he', [
 		'kicker' => 'פנייה חדשה מהאתר' . ($test ? ' · בדיקה' : ''),

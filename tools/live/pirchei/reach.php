@@ -250,24 +250,34 @@ function ps_class_segment($branch) {
 	return isset($c['class_segments'][$branch]) ? (string) $c['class_segments'][$branch] : '';
 }
 
+/** הרשימות שאליהן נשלח: חוג אחד, או ״all״ — כל רשימות החוגים יחד (מי שרשום בשתיים מקבל פעם אחת) */
+function ps_class_segments($branch) {
+	$ids = $branch === 'all' ? array_keys(PS_BRANCHES) : [$branch];
+	return array_values(array_filter(array_map('ps_class_segment', $ids)));
+}
+
+function ps_class_name($branch) {
+	return $branch === 'all' ? 'כל החוגים' : 'חוג ' . PS_BRANCHES[$branch]['he'];
+}
+
 function ps_class_mail_input(WP_REST_Request $req) {
 	$p = (array) $req->get_json_params();
-	$branch = isset($p['branch']) && isset(PS_BRANCHES[$p['branch']]) ? (string) $p['branch'] : '';
+	$branch = isset($p['branch']) && ($p['branch'] === 'all' || isset(PS_BRANCHES[$p['branch']])) ? (string) $p['branch'] : '';
 	return [$branch, ps_mailing_fields($p)];
 }
 
 /** נושא ותוכן — כמו ״עדכון כללי״, עם שם החוג בראש המייל */
 function ps_class_mail_build($branch, $f) {
 	list($subject, $o) = ps_mailing_build('general', $f);
-	$o['kicker'] = 'הודעה להורי חוג ' . PS_BRANCHES[$branch]['he'];
+	$o['kicker'] = $branch === 'all' ? 'הודעה להורי ילדי החוגים' : 'הודעה להורי חוג ' . PS_BRANCHES[$branch]['he'];
 	unset($o['unsub']); // ההסרה מהרשימה — בתחתית שתוכנית השיווק מוסיפה לכל מייל
-	$o['note'] = 'קיבלתם את המייל כי ילדכם בחוג ' . PS_BRANCHES[$branch]['he'] . ' של מקהלת פרחי שמיים. שאלה? השיבו למייל הזה.';
+	$o['note'] = 'קיבלתם את המייל כי ילדכם ' . ($branch === 'all' ? 'באחד מחוגי' : 'בחוג ' . PS_BRANCHES[$branch]['he'] . ' של') . ' מקהלת פרחי שמיים. שאלה? השיבו למייל הזה.';
 	return [$subject, $o];
 }
 
 /** כמה הורים ברשימת החוג (לפי תוכנית השיווק; בלי חיבור — לפי האתר) */
 function ps_class_mail_count($branch) {
-	$seg = ps_class_segment($branch);
+	$seg = $branch === 'all' ? '' : ps_class_segment($branch); // לכל החוגים — סופרים כתובות שונות באתר (הורה עם שני ילדים נספר פעם אחת)
 	if (ps_reach_ready() && $seg !== '') {
 		list($code, $d) = ps_reach_api('GET', '/segmentation/segments/' . rawurlencode($seg) . '/count');
 		if (ps_reach_ok($code) && isset($d['count'])) {
@@ -275,10 +285,13 @@ function ps_class_mail_count($branch) {
 		}
 	}
 	$emails = [];
-	foreach (get_posts(['post_type' => 'ps_inquiry', 'post_status' => 'private', 'numberposts' => 3000, 'fields' => 'ids',
-		'meta_query' => [['key' => '_ps_branch', 'value' => $branch], ['key' => '_ps_status', 'value' => 'accepted']]]) as $id) {
+	$mq = [['key' => '_ps_status', 'value' => 'accepted']];
+	if ($branch !== 'all') {
+		$mq[] = ['key' => '_ps_branch', 'value' => $branch];
+	}
+	foreach (get_posts(['post_type' => 'ps_inquiry', 'post_status' => 'private', 'numberposts' => 3000, 'fields' => 'ids', 'meta_query' => $mq]) as $id) {
 		$e = strtolower((string) get_post_meta($id, '_ps_email', true));
-		if ($e !== '' && !ps_is_test_title(get_post_field('post_title', $id))) {
+		if ($e !== '' && !ps_is_test_title(get_post_field('post_title', $id)) && !(function_exists('ps_is_suppressed') && ps_is_suppressed($e))) {
 			$emails[$e] = 1;
 		}
 	}
@@ -292,7 +305,7 @@ function ps_class_mail_preview(WP_REST_Request $req) {
 	}
 	list($subject, $o) = ps_class_mail_build($branch, $f);
 	return ps_admin_ok(['subject' => $subject, 'html' => ps_mail_html('he', $o), 'count' => ps_class_mail_count($branch),
-		'ready' => ps_reach_ready() && ps_class_segment($branch) !== '', 'errors' => (object) ps_mailing_errors('general', $f)]);
+		'ready' => ps_reach_ready() && ps_class_segments($branch), 'errors' => (object) ps_mailing_errors('general', $f)]);
 }
 
 function ps_class_mail_test(WP_REST_Request $req) {
@@ -311,8 +324,8 @@ function ps_class_mail_send(WP_REST_Request $req) {
 	if ($branch === '' || ($err = ps_mailing_errors('general', $f))) {
 		return ps_private(ps_fail('invalid', 400, $branch === '' ? ['branch' => 'required'] : $err));
 	}
-	$seg = ps_class_segment($branch);
-	if (!ps_reach_ready() || $seg === '') {
+	$segs = ps_class_segments($branch);
+	if (!ps_reach_ready() || !$segs) {
 		return ps_private(ps_fail('not_connected', 400));
 	}
 	$count = ps_class_mail_count($branch);
@@ -320,7 +333,7 @@ function ps_class_mail_send(WP_REST_Request $req) {
 		return ps_private(ps_fail('no_recipients', 400));
 	}
 	list($subject, $o) = ps_class_mail_build($branch, $f);
-	$label = PS_BRANCHES[$branch]['he'] . ' · ' . $subject . ' · ' . wp_date('j.n.Y');
+	$label = ($branch === 'all' ? 'כל החוגים' : PS_BRANCHES[$branch]['he']) . ' · ' . $subject . ' · ' . wp_date('j.n.Y');
 	list($code, $t) = ps_reach_api('POST', '/templates', ['title' => mb_substr($label, 0, 250), 'template_content' => ps_mail_html('he', $o)]);
 	if (!ps_reach_ok($code) || empty($t['uuid'])) {
 		return ps_private(ps_fail('reach_template', 502));
@@ -335,7 +348,7 @@ function ps_class_mail_send(WP_REST_Request $req) {
 	if (!ps_reach_ok($code) || empty($c['uuid'])) {
 		return ps_private(ps_fail('reach_campaign', 502));
 	}
-	list($code) = ps_reach_api('PATCH', '/campaigns/' . rawurlencode($c['uuid']), ['all_contacts' => false, 'segment_uuids' => [$seg]]);
+	list($code) = ps_reach_api('PATCH', '/campaigns/' . rawurlencode($c['uuid']), ['all_contacts' => false, 'segment_uuids' => $segs]);
 	if (!ps_reach_ok($code)) {
 		return ps_private(ps_fail('reach_audience', 502));
 	}
