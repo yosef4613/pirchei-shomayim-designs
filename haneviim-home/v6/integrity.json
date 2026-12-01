@@ -1,0 +1,21 @@
+{
+  "file": "gordon-kitchen-v6.html",
+  "bytes": 1579787,
+  "sha256": "6c84b4e72ec25f30e10a3d2db899382cc6f13955aad097418bf7bae121b29812",
+  "revision": "kitchen-v6",
+  "sources": [
+    "גורדון מטבח.pdf (פריסות 0–4, 1:20)",
+    "תוכנית בניה/אינסטלציה/חשמל קומת מרתף 06.10"
+  ],
+  "units": 34,
+  "fronts": 49,
+  "looks": 18,
+  "frontStyles": 7,
+  "frontColors": 44,
+  "handleTypes": 9,
+  "metals": 9,
+  "worktops": 17,
+  "splashes": 11,
+  "floors": 10,
+  "fabrics": 10
+}
