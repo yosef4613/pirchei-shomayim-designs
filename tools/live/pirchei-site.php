@@ -538,13 +538,14 @@ function ps_rest_inquiry(WP_REST_Request $req) {
 	if ($d['notes'] !== '') { $rows[] = ['הערות', $d['notes']]; }
 	if ($d['topics']) { $rows[] = ['עדכונים שביקשו', ps_meta_value($id, 'topics')]; }
 	if ($lang === 'en') { $rows[] = ['שפת האתר', 'אנגלית']; }
-	// פנייה רגילה — לכל מי שמקבל התראות. פניית בדיקה — רק למי שבודק (שלא יגיעו בדיקות לכולם)
+	// כל פנייה — גם פניית בדיקה — מגיעה לכל מי שמקבל התראות (כולל מרדכי, שיראה שהאתר עובד).
+	// פניית בדיקה מגיעה גם למנהל שבדק, אם הוא לא ברשימה
 	$notify_to = ps_notify_list();
 	if ($test) {
 		$tester = function_exists('ps_cookie_user') ? ps_cookie_user() : 0;
-		// לא ידוע מי בודק (למשל מחובר בכתובת אחרת) — לכל מקבלי ההתראות חוץ ממרדכי
-		$others = array_values(array_diff($notify_to, [PS_CHOIR_EMAIL]));
-		$notify_to = ($tester && ps_is_manager(get_userdata($tester))) ? [get_userdata($tester)->user_email] : ($others ? $others : array_slice($notify_to, 0, 1));
+		if ($tester && ps_is_manager(get_userdata($tester))) {
+			$notify_to = array_values(array_unique(array_merge($notify_to, [get_userdata($tester)->user_email])));
+		}
 	}
 	$mailed = ps_send_mail($notify_to, $test . 'פנייה חדשה לחוג ' . $branch_he . ': ' . $kid . ' (' . $d['age'] . ')', 'he', [
 		'kicker' => 'פנייה חדשה מהאתר' . ($test ? ' · בדיקה' : ''),
