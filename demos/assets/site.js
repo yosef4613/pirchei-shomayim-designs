@@ -122,6 +122,12 @@
   window.addEventListener('load', () => { loadSlides(); runSlides(); });
   document.addEventListener('motionchange', runSlides);
 
+  /* הזרקורים זזים כל הזמן — אבל נעצרים כשגוללים הלאה מהפתיחה, כדי לא להכביד על הטלפון */
+  const hero = $('.hero');
+  if (hero && $('.beam', hero) && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => entries.forEach((en) => hero.classList.toggle('is-off', !en.isIntersecting))).observe(hero);
+  }
+
   /* ---------- מציאת חוג ---------- */
   const cards = $$('[data-branch-card]');
   const cityBtns = $$('.city-filter [data-city]');
