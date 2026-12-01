@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 const PS_CHOIR_EMAIL = 'mordi.gordon@gmail.com'; // לכאן מגיעות ההודעות על פניות חדשות (לא מוצג לציבור)
-const PS_PUBLIC_EMAIL = 'info@xn--cebeaqd7a2ak.com'; // הכתובת שההורים רואים ועונים אליה
+const PS_PUBLIC_EMAIL = 'info@pirchei-shomayim.com'; // הכתובת שההורים רואים ועונים אליה
 const PS_SONG_CATS_ALL = ['clip', 'medley', 'live', 'makhalolam', 'short'];
 const PS_BRANCHES = [
 	'ramat-eshkol' => ['he' => 'רמת אשכול · ירושלים', 'en' => 'Ramat Eshkol · Jerusalem'],

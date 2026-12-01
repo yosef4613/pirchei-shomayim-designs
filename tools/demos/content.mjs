@@ -2,8 +2,8 @@
 // כל פרט כאן מבוסס על הערוץ, המודעות ותשובות מרדכי לשאלון. פרטים שעדיין חסרים מסומנים בטקסט עצמו.
 
 // כתובת המקהלה באתר: בעברית לתצוגה, ובקידוד הבינלאומי לקישורי מייל (עובד בכל תוכנת דואר)
-export const CHOIR_EMAIL = 'info@פרחישמים.com';
-export const CHOIR_EMAIL_HREF = 'info@xn--cebeaqd7a2ak.com';
+export const CHOIR_EMAIL = 'info@pirchei-shomayim.com';
+export const CHOIR_EMAIL_HREF = 'info@pirchei-shomayim.com';
 export const CHANNEL_URL = 'https://www.youtube.com/@-pircheishomayimboyschoir7232';
 
 export const branches = [

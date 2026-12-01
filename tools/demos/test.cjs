@@ -112,7 +112,7 @@ async function fillJoin(page, lang, branch, name) {
             await page.waitForTimeout(400);
             assert.ok(await page.locator('#join-success').isVisible());
             const href = await page.getAttribute('[data-mailto]', 'href');
-            assert.ok(href.startsWith('mailto:info@xn--cebeaqd7a2ak.com?subject='), href);
+            assert.ok(href.startsWith('mailto:info@pirchei-shomayim.com?subject='), href);
             assert.ok(decodeURIComponent(href).includes(parent), 'body missing parent');
             assert.strictEqual(await page.evaluate(() => localStorage.getItem('ps-inquiries')), null);
             await page.click('[data-again]');
