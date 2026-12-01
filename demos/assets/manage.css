@@ -169,3 +169,14 @@
 .yt-nums div { background: var(--purple-50); border-radius: 12px; padding: 10px 12px; }
 .yt-nums dt { font-size: .8rem; color: var(--muted); font-weight: 700; }
 .yt-nums dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 800; color: var(--purple); }
+
+/* ---------- ילדי החוגים: המיילים שנשלחו להורי כל חוג ---------- */
+.cm-hist { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 10px; }
+.cm-hist > summary { cursor: pointer; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .93rem; }
+.cm-hist ul { list-style: none; margin: 0; padding: 0 14px 6px; }
+.cm-hist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.cm-hist .cm-h-main { grid-column: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cm-hist .cm-h-sub { grid-column: 1; font-size: .86rem; color: var(--muted); overflow-wrap: anywhere; }
+.cm-hist .cm-h-sub a { color: var(--purple); }
+.cm-hist .row-del { grid-column: 2; grid-row: 1 / span 2; }
+.tag-all { font-size: .72rem; font-weight: 800; color: var(--purple); background: #efe8fc; padding: 1px 8px; border-radius: 999px; }

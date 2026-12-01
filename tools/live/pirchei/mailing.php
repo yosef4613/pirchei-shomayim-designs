@@ -26,6 +26,7 @@ add_action('rest_api_init', function () {
 	register_rest_route('ps/v1', '/admin/mailing/test', ['methods' => 'POST', 'callback' => 'ps_mailing_test', 'permission_callback' => $can]);
 	register_rest_route('ps/v1', '/admin/mailing/send', ['methods' => 'POST', 'callback' => 'ps_mailing_start', 'permission_callback' => $can]);
 	register_rest_route('ps/v1', '/admin/mailing/(?P<id>\d+)/batch', ['methods' => 'POST', 'callback' => 'ps_mailing_batch', 'permission_callback' => $can]);
+	register_rest_route('ps/v1', '/admin/mailing/(?P<id>\d+)/delete', ['methods' => 'POST', 'callback' => 'ps_admin_mailing_delete', 'permission_callback' => $can]);
 	register_rest_route('ps/v1', '/admin/upload', ['methods' => 'POST', 'callback' => 'ps_admin_upload', 'permission_callback' => $can]);
 	register_rest_route('ps/v1', '/admin/video-info', ['methods' => 'POST', 'callback' => 'ps_admin_video_info', 'permission_callback' => $can]);
 	// הסרה מהרשימה: POST בלבד (לחיצה אחת בג׳ימייל, או אישור בחלון באתר). GET מעביר לאתר לאישור
@@ -262,11 +263,26 @@ function ps_mailing_batch(WP_REST_Request $req) {
 
 function ps_mailing_row($p) {
 	$m = function ($k) use ($p) { return get_post_meta($p->ID, '_ps_' . $k, true); };
+	$f = (array) $m('fields');
 	return [
+		'link' => isset($f['link']) ? (string) $f['link'] : '', 'button' => isset($f['button']) ? (string) $f['button'] : '', 'file' => isset($f['file']) ? (string) $f['file'] : '',
 		'id' => $p->ID, 'subject' => $p->post_title, 'tpl' => (string) $m('tpl'), 'date' => get_post_time('c', true, $p),
 		'total' => $m('total') !== '' ? (int) $m('total') : count((array) $m('recipients')), 'pos' => (int) $m('pos'), 'ok' => (int) $m('ok'), 'fail' => (int) $m('fail'),
 		'status' => (string) $m('status'), 'by' => (string) $m('by'), 'branch' => (string) $m('branch'), 'via' => (string) $m('via'),
 	];
+}
+
+/** מחיקת מייל מהרשימה באזור הניהול. המייל עצמו כבר נשלח — הוא לא נמחק מהתיבות של ההורים */
+function ps_admin_mailing_delete(WP_REST_Request $req) {
+	$id = (int) $req['id'];
+	if (get_post_type($id) !== 'ps_mailing') {
+		return ps_private(ps_fail('not_found', 404));
+	}
+	if (get_post_meta($id, '_ps_status', true) === 'sending') {
+		return ps_private(ps_fail('sending', 409)); // באמצע שליחה — קודם מסיימים
+	}
+	wp_delete_post($id, true);
+	return ps_admin_ok(['deleted' => $id]);
 }
 
 function ps_mailing_list() {

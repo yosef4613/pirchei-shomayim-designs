@@ -1143,6 +1143,17 @@
       <td class="cell-act"><div class="acts"><button type="button" class="row-edit" data-edit-inq="${x.id}" aria-label="עריכת הפרטים של ${esc(x.child || x.parent)}" title="עריכת פרטים">${icon('edit')}</button><button type="button" class="row-del" data-del-inq="${x.id}" aria-label="העברת ${esc(x.child || x.parent)} לפח" title="העברה לפח">${icon('trash')}</button></div></td>
     </tr>`;
   }
+  // המיילים שנשלחו להורי החוג (כולל מיילים לכל החוגים) — עם מחיקה מהרשימה
+  const cmHistOpen = new Set();
+  function classMailList(id) {
+    const list = (D.mailings || []).filter((m) => m.tpl === 'class' && (m.branch === id || m.branch === 'all'));
+    if (!list.length) return '';
+    const n = (k) => `${k} ${k === 1 ? 'הורה' : 'הורים'}`;
+    return `<details class="cm-hist" data-for="${id}"${cmHistOpen.has(id) ? ' open' : ''}><summary>${icon('mail')}מיילים שנשלחו להורי החוג (${list.length})</summary><ul>${list.map((m) => `<li>
+      <span class="cm-h-main"><b>${esc(m.subject)}</b>${m.branch === 'all' ? '<span class="tag-all">לכל החוגים</span>' : ''}</span>
+      <span class="cm-h-sub">${esc(fmtDate(m.date))} · ל־${n(m.total)}${m.by ? ` · נשלח ע״י ${esc(m.by)}` : ''}${m.link ? ` · כפתור: <a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.button || m.link)}</a>` : ''}${m.file ? ` · <a href="${esc(m.file)}" target="_blank" rel="noopener">קובץ מצורף</a>` : ''}</span>
+      <button type="button" class="row-del" data-del-mailing="${m.id}" aria-label="מחיקת המייל ${esc(m.subject)} מהרשימה" title="מחיקה מהרשימה">${icon('trash')}</button></li>`).join('')}</ul></details>`;
+  }
   function renderKids() {
     const kids = D.inquiries.filter(isKid);
     const real = kids.filter((x) => !x.test);
@@ -1159,6 +1170,7 @@
       return `<section class="kid-group" data-group="${id}">
         <div class="kid-group-head"><h2>${esc(n)} <small>· ${esc(c)} · ${list.length} ${list.length === 1 ? 'ילד' : 'ילדים'}</small></h2>
           <div class="kid-group-acts"><button type="button" class="btn btn-primary" data-class-mail="${id}">${icon('send')}שליחת מייל להורים</button><button type="button" class="btn btn-light" data-kids-copy="${id}">${icon('copy')}העתקת המיילים</button><button type="button" class="btn btn-light" data-kids-export="${id}">${icon('download')}ייצוא לאקסל</button></div></div>
+        ${classMailList(id)}
         <div class="table-wrap"><table class="inq-table kids-table"><caption class="sr">ילדי חוג ${esc(n)}</caption>
           <thead><tr><th scope="col">ילד</th><th scope="col">הורה</th><th scope="col">תאריך</th><th scope="col">סטטוס</th><th scope="col">הערה פנימית</th><th scope="col"><span class="sr">פעולות</span></th></tr></thead>
           <tbody>${list.map(kidRow).join('')}</tbody></table></div></section>`;
@@ -1169,9 +1181,24 @@
     kidBranch = kidBranch === b.dataset.kidBranch ? '' : b.dataset.kidBranch; renderKids();
   });
   qKids.addEventListener('input', renderKids);
+  $('#panel-kids').addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (d.classList && d.classList.contains('cm-hist')) { if (d.open) cmHistOpen.add(d.dataset.for); else cmHistOpen.delete(d.dataset.for); }
+  }, true);
   $('#panel-kids').addEventListener('click', async (e) => {
     const cm = e.target.closest('[data-class-mail]');
     if (cm) { openClassMail(cm.dataset.classMail); return; }
+    const dm = e.target.closest('[data-del-mailing]');
+    if (dm) {
+      const m = (D.mailings || []).find((x) => String(x.id) === dm.dataset.delMailing); if (!m) return;
+      if (!confirm(`למחוק את המייל ״${m.subject}״ מהרשימה?\nהמייל כבר נשלח להורים — הוא יימחק רק מהרשימה כאן.`)) return;
+      dm.disabled = true;
+      try {
+        await api(`admin/mailing/${m.id}/delete`, {});
+        D.mailings = D.mailings.filter((x) => x !== m); renderKids(); renderMailings(); toast('המייל נמחק מהרשימה');
+      } catch (err) { dm.disabled = false; toast(err.message === 'sending' ? 'המייל עדיין נשלח — אפשר למחוק אחרי שיסתיים' : 'המחיקה לא הצליחה. נסו שוב.'); }
+      return;
+    }
     const ex = e.target.closest('[data-kids-export]');
     if (ex) {
       const id = ex.dataset.kidsExport;
@@ -1260,7 +1287,7 @@
       const r = await api('admin/class-mail/send', { branch: cmBranch, fields: cmFields() });
       cmSent = true;
       cmMsg.textContent = `נשלח ל־${r.count} ${r.count === 1 ? 'הורה' : 'הורים'} ${cmIn()}. המיילים יוצאים תוך כמה דקות.`;
-      if (r.mailing) { D.mailings = [r.mailing, ...(D.mailings || [])]; renderMailings(); }
+      if (r.mailing) { D.mailings = [r.mailing, ...(D.mailings || [])]; renderMailings(); renderKids(); }
       toast(`המייל נשלח להורים ${cmIn()}`);
     } catch (err) {
       cmSend.disabled = false; cmMsg.classList.add('is-error');
