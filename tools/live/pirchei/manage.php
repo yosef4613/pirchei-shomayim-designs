@@ -42,7 +42,7 @@ add_action('template_redirect', function () {
 	header('Content-Type: text/html; charset=UTF-8');
 	header('X-Robots-Tag: noindex, nofollow');
 	header('X-Frame-Options: DENY');
-	header('Referrer-Policy: same-origin');
+	header('Referrer-Policy: strict-origin-when-cross-origin'); // גוגל צריך לדעת מאיזה אתר הכניסה (רק הכתובת, בלי הנתיב)
 	echo str_replace('<!--PS_BOOT-->', '<script>window.PS_MANAGE=' . wp_json_encode($boot) . ';</script>', (string) file_get_contents($file));
 	exit;
 }, -2);
@@ -103,6 +103,7 @@ function ps_admin_data() {
 		'mailings' => function_exists('ps_mailing_list') ? ps_mailing_list() : [],
 		'songs' => function_exists('ps_admin_songs_list') ? ps_admin_songs_list() : [],
 		'reach' => ps_reach_state(),
+		'bookings' => function_exists('ps_admin_bookings') ? ps_admin_bookings() : [],
 		'channel' => function_exists('ps_channel_state') ? ps_channel_state() : null,
 		'notify' => ps_notify_email(),
 	]);

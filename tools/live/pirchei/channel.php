@@ -91,7 +91,11 @@ function ps_channel_fill($body) {
 	if (strpos($body, '{{PSV:') === false) {
 		return $body;
 	}
-	return preg_replace_callback('/\{\{PSV:(he|en):(n|s)(?::(\d+))?\}\}/', function ($m) {
+	return preg_replace_callback('/\{\{PSV:(he|en):(n|s|subs)(?::(\d+))?\}\}/', function ($m) {
+		if ($m[2] === 'subs') { // מספר המנויים בערוץ — המספר המלא (בלי מספר עדכני — מה שנכתב בבנייה)
+			$st = ps_channel_stats();
+			return (string) (!empty($st['subs']) ? (int) $st['subs'] : (isset($m[3]) && $m[3] !== '' ? (int) $m[3] : 0));
+		}
 		list($n, $suf) = ps_channel_format($m[1], isset($m[3]) && $m[3] !== '' ? (int) $m[3] : 125);
 		return $m[2] === 'n' ? $n : esc_html($suf);
 	}, $body);

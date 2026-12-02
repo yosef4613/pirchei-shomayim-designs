@@ -65,7 +65,7 @@ export const seoText = {
         lead: 'נשמח לשמוע מכם. כך הכי מהיר:',
         items: [
           ['הצטרפות לחוג', 'משאירים פרטים בטופס באתר, וצוות המקהלה חוזר אליכם לתיאום מבדק התאמה קצר.', 'לטופס החוגים', 'join'],
-          ['הזמנת הופעה או מקהלולם', 'כתבו לנו במייל על האירוע, ונחזור אליכם עם הצעה.', 'כתיבת מייל', 'mail-show'],
+          ['הזמנת הופעה או מקהלולם', 'השאירו פרטים בטופס קצר, ונחזור אליכם עם הצעה.', 'לטופס ההזמנה', 'mail-show'],
           ['שאלות', 'אפשר לכתוב לנו בכל שאלה, ונחזור אליכם בהקדם.', 'כתיבת מייל', 'mail'],
           ['שירים וקליפים', 'כל השירים של המקהלה במקום אחד, וגם בערוץ הסרטונים של המקהלה.', 'לעמוד השירים', 'songs'],
         ],
@@ -136,7 +136,7 @@ export const seoText = {
         lead: 'We’d love to hear from you. The quickest ways:',
         items: [
           ['Joining a class', 'Leave your details in the form on the site, and the choir team will get back to you to arrange a short audition.', 'Go to the class form', 'join'],
-          ['Booking a concert or Makhalolam', 'Email us about the event and we’ll get back to you with an offer.', 'Write an email', 'mail-show'],
+          ['Booking a concert or Makhalolam', 'Leave your details in a short form and we’ll get back to you with an offer.', 'Open the booking form', 'mail-show'],
           ['Questions', 'Write to us with any question and we’ll get back to you soon.', 'Write an email', 'mail'],
           ['Songs and videos', 'All the choir’s songs in one place, and on the choir’s video channel.', 'Go to the songs page', 'songs'],
         ],

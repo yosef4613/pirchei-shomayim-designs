@@ -381,11 +381,12 @@
     const end = Number(el.dataset.count); const suf = el.dataset.suffix || '';
     const dec = (String(el.dataset.count).split('.')[1] || '').length; // 1.2 מיליון — ספרה אחרי הנקודה
     if (!Number.isFinite(end)) return;
-    if (!motionOn()) { el.textContent = end.toFixed(dec) + suf; return; }
+    const fmt = (n) => (dec ? n.toFixed(dec) : Math.round(n).toLocaleString('en-US'));
+    if (!motionOn()) { el.textContent = fmt(end) + suf; return; }
     const t0 = performance.now(); const dur = 1400;
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 3);
-      el.textContent = (dec ? (end * e).toFixed(dec) : Math.round(end * e)) + suf;
+      el.textContent = fmt(end * e) + suf;
       if (p < 1) requestAnimationFrame(tick);
     };
     el.textContent = '0' + suf;
@@ -664,6 +665,64 @@
     });
   }
 
+  /* ---------- הזמנת המקהלה (הופעה / מקהלולם): טופס קצר בחלון — במקום קישור למייל ---------- */
+  const bookDlg = $('#book-dlg');
+  if (bookDlg && data.book) {
+    const B = data.book; const bf = $('[data-book-form]', bookDlg); const bDone = $('[data-book-done]', bookDlg);
+    const bSummary = $('[data-book-summary]', bookDlg); const bBtn = $('[data-book-submit]', bookDlg);
+    const bErr = (id, msg, el) => { $('#' + id).textContent = msg; if (el) { if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); } };
+    const openBook = (kind) => {
+      bf.hidden = false; bDone.hidden = true; bSummary.hidden = true;
+      $$('.field-error', bf).forEach((x) => { x.textContent = ''; });
+      $$('[aria-invalid]', bf).forEach((x) => x.removeAttribute('aria-invalid'));
+      const r = $(`[name="kind"][value="${kind}"]`, bf); if (r) r.checked = true;
+      if (typeof bookDlg.showModal === 'function') { if (!bookDlg.open) bookDlg.showModal(); } else bookDlg.setAttribute('open', '');
+      setTimeout(() => bf.elements.name.focus(), 30);
+    };
+    const closeBook = () => { if (bookDlg.open) bookDlg.close(); };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-book]'); if (b) { e.preventDefault(); openBook(b.dataset.book); return; }
+      if (e.target.closest('[data-book-close]')) closeBook();
+    });
+    bookDlg.addEventListener('click', (e) => { if (e.target === bookDlg) closeBook(); }); // לחיצה מחוץ לחלון
+    // קישור ישיר (למשל מעמוד יצירת הקשר): ‎#book-show או ‎#book-makhalolam
+    const bookFromHash = () => {
+      const m = location.hash.match(/^#book-(show|makhalolam)$/); if (!m) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      openBook(m[1]);
+    };
+    window.addEventListener('hashchange', bookFromHash); bookFromHash();
+    bf.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = bf.elements; const v = (k) => f[k].value.trim();
+      const phoneD = v('phone').replace(/[\s\-().+]/g, '');
+      const errs = {
+        name: v('name') ? '' : T.required,
+        phone: !v('phone') ? T.required : /^\d{9,12}$/.test(phoneD) ? '' : T.phone,
+        email: !v('email') || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')) ? '' : T.email,
+        consent: f.consent.checked ? '' : T.required,
+      };
+      bErr('eb-name', errs.name, f.name); bErr('eb-phone', errs.phone, f.phone); bErr('eb-email', errs.email, f.email); bErr('eb-consent', errs.consent, f.consent);
+      const first = errs.name ? f.name : errs.phone ? f.phone : errs.email ? f.email : errs.consent ? f.consent : null;
+      if (!$('[name="kind"]:checked', bf)) $('[name="kind"]', bf).checked = true;
+      if (first) { first.focus(); return; }
+      bSummary.hidden = true;
+      const body = { kind: $('[name="kind"]:checked', bf).value, name: v('name'), phone: v('phone'), email: v('email'), when: v('when'), place: v('place'), notes: f.notes.value.trim(),
+        consent: true, lang: data.lang, t: Date.now() - pageStart, website: f.website.value, test: bf.dataset.test === '1' };
+      bBtn.disabled = true; bBtn.setAttribute('aria-busy', 'true');
+      try {
+        if (data.endpoint) await postJSON('booking', body); // בהדגמה — בלי שליחה
+        bDone.innerHTML = `<div class="success-head"><span class="success-ico"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <div><h2>${escapeHtml(B.successTitle)}</h2><p>${fill(escapeHtml(B.successText), { phone: `<bdi>${escapeHtml(body.phone)}</bdi>` })}${body.email ? ' ' + fill(escapeHtml(B.successMail), { email: `<bdi>${escapeHtml(body.email)}</bdi>` }) : ''}</p></div></div>
+          <div class="book-actions"><button type="button" class="btn btn-outline" data-book-close>${escapeHtml(B.close)}</button></div>`;
+        bf.hidden = true; bDone.hidden = false; bf.reset(); bDone.focus();
+      } catch (err) {
+        bSummary.hidden = false;
+        bSummary.textContent = err.status === 429 ? B.tooMany : fill(B.error, { email: data.choirEmail });
+      } finally { bBtn.disabled = false; bBtn.setAttribute('aria-busy', 'false'); }
+    });
+  }
+
   /* ---------- נגן במסך מלא ---------- */
   const player = $('#player');
   const frame = $('[data-player-frame]', player);
@@ -924,7 +983,14 @@
     acctApi = { isOpen, close: closeAcct };
     document.addEventListener('click', (e) => {
       const opener = e.target.closest('[data-acct]');
-      if (opener) { e.preventDefault(); openAcct({ trigger: opener, to: opener.closest('#behind') ? 'behind' : '' }); return; }
+      if (opener) {
+        e.preventDefault();
+        const to = opener.closest('#behind') ? 'behind' : '';
+        // בכתובת הישנה (פרחישמים.com) הכניסה לא עובדת — עוברים לכתובת הראשית, והחלון נפתח שם
+        const oldHost = /(^|\.)xn--cebeaqd7a2ak\.com$/.test(location.hostname);
+        if (oldHost && data.shareOrigin && !me.logged) { location.href = `${data.shareOrigin}${location.pathname}?signin=1${to ? '&to=' + to : ''}`; return; }
+        openAcct({ trigger: opener, to }); return;
+      }
       if (e.target.closest('[data-acct-close]')) closeAcct();
     });
     acct.addEventListener('keydown', (e) => {
@@ -1024,6 +1090,11 @@
 
     /* חזרה מקישור הכניסה שבמייל: ‎?login=… */
     const params = new URLSearchParams(location.search);
+    if (params.get('signin') === '1') { // הגיעו מהכתובת הישנה כדי להיכנס — פותחים את חלון הכניסה
+      const to = params.get('to') === 'behind' ? 'behind' : '';
+      history.replaceState(null, '', location.pathname + location.hash);
+      setTimeout(() => openAcct({ to }), 300);
+    }
     const token = params.get('login');
     if (token) {
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) { /* לא קריטי */ }

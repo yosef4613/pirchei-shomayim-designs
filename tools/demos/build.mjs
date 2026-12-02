@@ -10,7 +10,7 @@ import { seoText } from './seo.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'demos');
-const VERSION = '36';
+const VERSION = '38';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
 const LIVE = 'https://pirchei-shomayim.com/';
@@ -52,6 +52,36 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
 </svg>`;
 
+
+/** טופס קצר להזמנת המקהלה (הופעה / מקהלולם) — נפתח מהכפתורים ומ־#book-show / #book-makhalolam */
+function bookDialog(B, live, lang) {
+  const opt = `<span class="opt">(${esc(B.optional)})</span>`;
+  return `<dialog class="book-dlg" id="book-dlg" aria-labelledby="book-title">
+  <form class="book-form" novalidate data-book-form${live ? ` toolname="request_choir_booking" tooldescription="${esc(lang === 'he' ? 'בקשה להזמנת המקהלה להופעה או למקהלולם (מקהלה מלמדת קהל). צוות המקהלה חוזר עם הצעה.' : 'Request to book the choir for a performance or for Makhalolam (the choir teaches the audience). The choir team calls back with an offer.')}"` : ''}>
+    <button type="button" class="book-x" data-book-close aria-label="${esc(B.close)}">×</button>
+    <h2 id="book-title">${esc(B.title)}</h2>
+    <p class="book-lead">${esc(B.lead)}</p>
+    <div class="form-error-summary" role="alert" hidden data-book-summary></div>
+    <fieldset class="field field-wide book-kinds">
+      <legend>${esc(B.kindLabel)}</legend>
+      <label class="book-kind"><input type="radio" name="kind" value="show"> <span>${esc(B.kinds.show)}</span></label>
+      <label class="book-kind"><input type="radio" name="kind" value="makhalolam"> <span>${esc(B.kinds.makhalolam)}</span></label>
+    </fieldset>
+    <div class="field"><label for="b-name">${esc(B.name)} <span class="req" aria-hidden="true">*</span></label><input id="b-name" name="name" type="text" autocomplete="name" required aria-describedby="eb-name"><p class="field-error" id="eb-name"></p></div>
+    <div class="field"><label for="b-phone">${esc(B.phone)} <span class="req" aria-hidden="true">*</span></label><input id="b-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required aria-describedby="eb-phone"><p class="field-error" id="eb-phone"></p></div>
+    <div class="field field-wide"><label for="b-email">${esc(B.email)} ${opt}</label><input id="b-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" aria-describedby="eb-email"><p class="field-error" id="eb-email"></p></div>
+    <div class="field"><label for="b-when">${esc(B.when)} ${opt}</label><input id="b-when" name="when" type="text" maxlength="100" placeholder="${esc(B.whenPh)}"></div>
+    <div class="field"><label for="b-place">${esc(B.place)} ${opt}</label><input id="b-place" name="place" type="text" maxlength="200" placeholder="${esc(B.placePh)}"></div>
+    <div class="field field-wide"><label for="b-notes">${esc(B.notes)} ${opt}</label><textarea id="b-notes" name="notes" rows="2" maxlength="1000"></textarea></div>
+    <div class="field field-wide field-check"><input id="b-consent" name="consent" type="checkbox" required aria-describedby="eb-consent"><label for="b-consent">${esc(B.consent)}</label><p class="field-error" id="eb-consent"></p></div>
+    <div class="hp" aria-hidden="true"><label for="b-website">Website</label><input id="b-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <div class="book-actions field-wide"><button class="btn btn-mint btn-lg" type="submit" data-book-submit>${esc(B.submit)}${icon('arrow', 'ico-dir')}</button></div>
+    ${live ? '' : `<p class="demo-note field-wide">${esc(B.demoNote)}</p>`}
+  </form>
+  <div class="book-done" data-book-done hidden tabindex="-1" aria-live="polite"></div>
+</dialog>`;
+}
+
 function page(t, plan, live = false) {
   const cfg = planConfig[plan];
   const P = planText[t.lang];
@@ -77,6 +107,7 @@ function page(t, plan, live = false) {
     lang, dir: t.dir, plan, form: cfg.form, choirEmail: `\u2066${CHOIR_EMAIL}\u2069`, choirEmailHref: CHOIR_EMAIL_HREF, assetBase: A, live, endpoint: live ? '/wp-json/ps/v1/' : '',
     js: t.js, player: t.player, music: { showAll: t.music.showAll, showLess: t.music.showLess, count: t.music.count, countOne: t.music.countOne },
     shareOrigin: live ? 'https://pirchei-shomayim.com' : '',
+    book: { ...t.book, demoNote: undefined },
     member: live ? memberText[lang] : undefined,
     motionOn: t.motionOn, motionOff: t.motionOff, cities: t.join.cities, chosen: t.join.chosen, choose: t.join.choose, fit: t.join.fit,
     emailForm: live ? undefined : P.emailForm, account: P.account, club: live ? { ...P.club, demoNote: undefined } : P.club, topics: P.topics,
@@ -377,7 +408,7 @@ ${sprite}
         ${t.why.items.map(([h, p], i) => `<li class="why-card" data-reveal style="--d:${i * 90}ms"><span class="why-ico">${icon(['heart', 'wave', 'mic', 'book'][i])}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n        ')}
       </ul>
       <dl class="stats">
-        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.views ? `{{PSV:${lang}:n:${s.value}}}` : live && s.value === songs.length ? SN : s.value; const sf = live && s.views ? `{{PSV:${lang}:s}}` : esc(s.suffix); return `<bdi data-count="${v}" data-suffix="${sf}">${v}${sf}</bdi>`; })()}</dd></div>`).join('\n        ')}
+        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.views ? `{{PSV:${lang}:n:${s.value}}}` : live && s.subs ? `{{PSV:${lang}:subs:${s.value}}}` : live && s.value === songs.length ? SN : s.value; const sf = live && s.views ? `{{PSV:${lang}:s}}` : esc(s.suffix); return `<bdi data-count="${v}" data-suffix="${sf}">${v}${sf}</bdi>`; })()}</dd></div>`).join('\n        ')}
       </dl>
     </div>
   </section>
@@ -456,7 +487,7 @@ ${cfg.stage ? `
       </div>
       <div class="booking">
         <div><h3>${esc(t.stage.bookingTitle)}</h3><p>${esc(t.stage.bookingText)}</p></div>
-        <a class="btn btn-outline" href="mailto:${CHOIR_EMAIL_HREF}?subject=${encodeURIComponent(t.stage.bookingSubject)}">${icon('mail')}${esc(t.stage.bookingCta)}</a>
+        <button class="btn btn-outline" type="button" data-book="show" aria-haspopup="dialog">${icon('mail')}${esc(t.stage.bookingCta)}</button>
       </div>
     </div>
   </section>` : ''}
@@ -480,7 +511,7 @@ ${cfg.stage ? `
           <button class="mk-video" type="button" data-play="n6tLDS_ioYk"><img src="${A}img/covers/n6tLDS_ioYk-s.webp" alt="" width="360" height="203" loading="lazy" decoding="async"><span>${icon('play')}${esc(t.makhalolam.videoMain)}</span></button>
           <button class="mk-video" type="button" data-play="eSJg_mli2y8"><img src="${A}img/covers/eSJg_mli2y8-s.webp" alt="" width="360" height="203" loading="lazy" decoding="async"><span>${icon('play')}${esc(t.makhalolam.videoPromo)}</span></button>
         </div>
-        <a class="btn btn-outline" href="mailto:${CHOIR_EMAIL_HREF}?subject=${encodeURIComponent(t.makhalolam.subject)}">${icon('mail')}${esc(t.makhalolam.cta)}</a>
+        <button class="btn btn-outline" type="button" data-book="makhalolam" aria-haspopup="dialog">${icon('mail')}${esc(t.makhalolam.cta)}</button>
       </div>
     </div>
   </section>
@@ -652,6 +683,7 @@ ${cfg.tools ? `<div class="library" id="library" role="dialog" aria-modal="true"
   </div>
 </div>
 ` : ''}<a class="btn btn-mint sticky-cta" href="#join" data-sticky-cta>${esc(t.hero.cta)}${icon('arrow', 'ico-dir')}</a>
+${bookDialog(t.book, live, lang)}
 <div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="player-title" hidden>
   <div class="player-backdrop" data-player-close></div>
   <div class="player-bg" aria-hidden="true"><img alt="" data-player-bg></div>
@@ -1113,8 +1145,7 @@ for (const key of ['he', 'en']) {
   const pre = key === 'he' ? '' : 'en/'; const home = '/' + pre;
   const fixed = (h) => (key === 'he' ? bidi(h) : h);
   const n = `{{PSN:all:${songs.length}}}`; // השרת מוסיף שירים שנוספו מאזור הניהול
-  const mailShow = `mailto:${CHOIR_EMAIL_HREF}?subject=${encodeURIComponent(I.contact.showSubject)}`;
-  const hrefOf = (k) => ({ join: `${home}#join`, 'mail-show': mailShow, mail: `mailto:${CHOIR_EMAIL_HREF}`, songs: `/${pre}songs/` }[k]);
+  const hrefOf = (k) => ({ join: `${home}#join`, 'mail-show': `${home}#book-show`, mail: `mailto:${CHOIR_EMAIL_HREF}`, songs: `/${pre}songs/` }[k]);
 
   // ---- אודות ----
   const A = I.about;

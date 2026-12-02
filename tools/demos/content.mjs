@@ -167,6 +167,7 @@ const he = {
     { value: songs.length, suffix: '', label: 'שירים וקליפים' },
     { value: 4, suffix: '', label: 'חוגים בירושלים ובבית שמש' },
     { value: 278, suffix: ' אלף', label: 'צפיות בערוץ', views: true },
+    { value: 1250, suffix: '', label: 'מנויים בערוץ', subs: true },
     { text: '8–12', label: 'גילאי החוג' },
   ],
 
@@ -227,7 +228,7 @@ const he = {
       { img: '1k5nTf6ppAY', video: '1k5nTf6ppAY', title: 'מופע משותף', sub: 'המופע המלא · שעה וחצי' },
     ],
     bookingTitle: 'מקהלה לאירוע או למופע קהילתי?',
-    bookingText: 'ספרו לנו על האירוע במייל, ונחזור אליכם עם הצעה.',
+    bookingText: 'ספרו לנו על האירוע בטופס קצר, ונחזור אליכם עם הצעה.',
     bookingCta: 'בקשה להזמנת הופעה',
     bookingSubject: 'בקשה להזמנת הופעה – מקהלת פרחי שמיים',
   },
@@ -243,6 +244,27 @@ const he = {
     cta: 'הזמנת מקהלולם לקהילה שלכם',
     subject: 'מקהלולם לקהילה שלנו – פנייה מהאתר',
     logoAlt: 'לוגו מקהלולם — מקהלה מלמדת קהל',
+  },
+
+  // טופס קצר להזמנת המקהלה (הופעה / מקהלולם) — במקום קישור למייל
+  book: {
+    title: 'בקשה להזמנת המקהלה',
+    lead: 'השאירו פרטים — וצוות המקהלה יחזור אליכם עם הצעה.',
+    kindLabel: 'מה תרצו להזמין?',
+    kinds: { show: 'הופעה של המקהלה', makhalolam: 'מקהלולם — מקהלה מלמדת קהל' },
+    name: 'שם מלא', phone: 'טלפון', email: 'מייל',
+    when: 'מתי האירוע?', whenPh: 'למשל: חנוכה, או תאריך',
+    place: 'איזה אירוע, ואיפה?', placePh: 'למשל: אירוע קהילתי במתנ״ס',
+    notes: 'עוד משהו שחשוב שנדע?',
+    optional: 'רשות',
+    consent: 'אני מאשר/ת לצוות המקהלה לפנות אליי בנושא ההזמנה. הפרטים לא יועברו לאף גורם אחר.',
+    submit: 'שליחת הבקשה', sending: 'שולחים…', close: 'סגירה',
+    successTitle: 'קיבלנו את הבקשה!',
+    successText: 'צוות המקהלה יחזור אליכם בהקדם בטלפון {phone}.',
+    successMail: 'שלחנו גם אישור למייל {email}.',
+    error: 'השליחה לא הצליחה. נסו שוב בעוד רגע, או כתבו לנו ל־{email}.',
+    tooMany: 'נשלחו כמה בקשות ברצף. נסו שוב בעוד כמה דקות.',
+    demoNote: 'בהדגמה הבקשה לא נשלחת באמת.',
   },
 
   behind: {
@@ -386,6 +408,7 @@ const en = {
     { value: songs.length, suffix: '', label: 'songs and music videos' },
     { value: 4, suffix: '', label: 'classes in Jerusalem & Beit Shemesh' },
     { value: 278, suffix: 'K+', label: 'views on our channel', views: true },
+    { value: 1250, suffix: '', label: 'subscribers to our channel', subs: true },
     { text: '8–12', label: 'ages in the class' },
   ],
 
@@ -446,7 +469,7 @@ const en = {
       { img: '1k5nTf6ppAY', video: '1k5nTf6ppAY', title: 'Joint concert', sub: 'Full show · 1.5 hours' },
     ],
     bookingTitle: 'The choir at your event or community concert?',
-    bookingText: 'Tell us about your event by email and we’ll get back to you with an offer.',
+    bookingText: 'Tell us about your event in a short form and we’ll get back to you with an offer.',
     bookingCta: 'Request a performance',
     bookingSubject: 'Performance request – Pirchei Shomayim Choir',
   },
@@ -462,6 +485,26 @@ const en = {
     cta: 'Bring Makhalolam to your community',
     subject: 'Makhalolam for our community – website inquiry',
     logoAlt: 'Makhalolam logo — the choir teaches the audience',
+  },
+
+  book: {
+    title: 'Book the choir',
+    lead: 'Leave your details — the choir team will get back to you with an offer.',
+    kindLabel: 'What would you like to book?',
+    kinds: { show: 'A choir performance', makhalolam: 'Makhalolam — the choir teaches the audience' },
+    name: 'Full name', phone: 'Phone', email: 'Email',
+    when: 'When is the event?', whenPh: 'e.g. Chanukah, or a date',
+    place: 'What event, and where?', placePh: 'e.g. a community event at a community center',
+    notes: 'Anything else we should know?',
+    optional: 'optional',
+    consent: 'I agree that the choir team may contact me about the booking. My details will not be shared with anyone else.',
+    submit: 'Send the request', sending: 'Sending…', close: 'Close',
+    successTitle: 'We received your request!',
+    successText: 'The choir team will call you soon at {phone}.',
+    successMail: 'We also sent a confirmation to {email}.',
+    error: 'Sending failed. Please try again in a moment, or write to us at {email}.',
+    tooMany: 'Several requests were sent in a row. Please try again in a few minutes.',
+    demoNote: 'In this demo the request is not actually sent.',
   },
 
   behind: {

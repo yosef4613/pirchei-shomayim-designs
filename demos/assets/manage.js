@@ -141,7 +141,7 @@
       if (!D.reach) D.reach = { connected: false, ready: false };
       loadErr.hidden = true;
       $$('[data-notify]').forEach((el) => { el.textContent = D.notify || ''; });
-      renderReach(); renderChannel(); renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
+      renderReach(); renderChannel(); renderBookings(); renderInquiries(); renderSubs(); renderMembers(); renderExcl(); renderMailings(); renderSongs(); refreshPreview();
     } catch (err) {
       loadErr.hidden = false;
       loadErr.textContent = err.status === 403 || err.status === 401 ? 'פג תוקף הכניסה. רעננו את הדף (ואם צריך — היכנסו שוב).' : 'לא הצלחנו לטעון את הנתונים. בדקו את החיבור ורעננו את הדף.';
@@ -1297,6 +1297,41 @@
     }
   });
 
+
+  /* ---------- בקשות להזמנת הופעה ומקהלולם (מהטופס באתר) ---------- */
+  const BOOK_KINDS = { show: 'הופעה של המקהלה', makhalolam: 'מקהלולם' };
+  let bookTouched = false;
+  $('[data-book-box]').addEventListener('toggle', () => { bookTouched = true; });
+  function renderBookings() {
+    const all = D.bookings || [];
+    const fresh = all.filter((b) => b.status !== 'done' && !b.test).length;
+    $('[data-book-line]').textContent = !all.length ? 'עוד אין בקשות' : fresh ? `${fresh} ${fresh === 1 ? 'חדשה' : 'חדשות'} · ${all.length} בסך הכול` : `${all.length} בסך הכול · כולן טופלו`;
+    $('[data-book-dot]').classList.toggle('is-on', fresh > 0);
+    if (fresh && !bookTouched) $('[data-book-box]').open = true;
+    $('[data-book-list]').innerHTML = !all.length ? '<p class="empty">הבקשות מגיעות מהכפתורים ״בקשה להזמנת הופעה״ ו״הזמנת מקהלולם״ באתר, ונשלחות גם במייל.</p>'
+      : all.map((b) => `<article class="book-item${b.status === 'done' ? ' is-done' : ''}">
+        <div class="bi-main"><b>${esc(b.name)}</b><span class="tag-all">${esc(BOOK_KINDS[b.kind] || b.kind)}</span>${b.test ? '<span class="tag-test">בדיקה</span>' : ''}${b.lang === 'en' ? '<span class="tag-en">EN</span>' : ''}</div>
+        <div class="bi-sub">${esc(fmtDate(b.date))} · <a href="tel:${esc(b.phone.replace(/[^\d+]/g, ''))}" dir="ltr">${icon('phone')}${esc(b.phone)}</a>${b.email ? ` · <a href="mailto:${esc(b.email)}" dir="ltr">${icon('mail')}${esc(b.email)}</a>` : ''}</div>
+        ${b.when || b.place ? `<div class="bi-sub">${b.when ? 'מתי: ' + esc(b.when) : ''}${b.when && b.place ? ' · ' : ''}${b.place ? 'איזה אירוע ואיפה: ' + esc(b.place) : ''}</div>` : ''}
+        ${b.notes ? `<div class="bi-notes">${esc(b.notes)}</div>` : ''}
+        <div class="bi-acts"><label class="bi-done"><input type="checkbox" data-book-done="${b.id}"${b.status === 'done' ? ' checked' : ''}> טופל</label><button type="button" class="row-del" data-book-del="${b.id}" aria-label="מחיקת הבקשה של ${esc(b.name)}" title="מחיקה">${icon('trash')}</button></div>
+      </article>`).join('');
+  }
+  $('[data-book-list]').addEventListener('change', async (e) => {
+    const c = e.target.closest('[data-book-done]'); if (!c) return;
+    const b = (D.bookings || []).find((x) => String(x.id) === c.dataset.bookDone); if (!b) return;
+    c.disabled = true;
+    try { const r = await api(`admin/booking/${b.id}`, { status: c.checked ? 'done' : 'new' }); Object.assign(b, r.item); renderBookings(); toast(c.checked ? 'סומן כטופל' : 'סומן כחדש'); }
+    catch (err) { c.checked = !c.checked; c.disabled = false; toast('השמירה לא הצליחה. נסו שוב.'); }
+  });
+  $('[data-book-list]').addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-book-del]'); if (!d) return;
+    const b = (D.bookings || []).find((x) => String(x.id) === d.dataset.bookDel); if (!b) return;
+    if (!confirm(`למחוק את הבקשה של ${b.name}?`)) return;
+    d.disabled = true;
+    try { await api(`admin/booking/${b.id}`, { delete: true }); D.bookings = D.bookings.filter((x) => x !== b); renderBookings(); toast('הבקשה נמחקה'); }
+    catch (err) { d.disabled = false; toast('המחיקה לא הצליחה. נסו שוב.'); }
+  });
 
   /* ---------- מספר הצפיות בערוץ (מתעדכן לבד דרך מפתח של גוגל) ---------- */
   const ytForm = $('[data-yt-form]'); const ytMsg = $('[data-yt-msg]');
