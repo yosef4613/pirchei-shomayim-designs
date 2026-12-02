@@ -1,21 +1,19 @@
 {
-  "file": "gordon-kitchen-v6.html",
-  "bytes": 1579787,
-  "sha256": "6c84b4e72ec25f30e10a3d2db899382cc6f13955aad097418bf7bae121b29812",
-  "revision": "kitchen-v6",
+  "file": "index.html",
+  "bytes": 3825136,
+  "sha256": "eb1d551028c3a56e5e32c05809a1459587664fba7a1ff4868936a41d32561f25",
+  "revision": "house-v6.1",
   "sources": [
-    "גורדון מטבח.pdf (פריסות 0–4, 1:20)",
-    "תוכנית בניה/אינסטלציה/חשמל קומת מרתף 06.10"
+    "HomeByMe 'הנביאם 5 ללא תוספת' (עדכון 2026-11-15): חלוקת חדרים, קירות, דלתות, ריהוט, חדרי רחצה וכלים סניטריים",
+    "תוכניות 06.10 (הניה נוימן): כל החלונות",
+    "הדגשות 06.10: נקודות חשמל ותאורה",
+    "גורדון מטבח.pdf (פריסות 0–4, 1:20): המטבח"
   ],
-  "units": 34,
-  "fronts": 49,
-  "looks": 18,
-  "frontStyles": 7,
-  "frontColors": 44,
-  "handleTypes": 9,
-  "metals": 9,
-  "worktops": 17,
-  "splashes": 11,
-  "floors": 10,
-  "fabrics": 10
+  "kitchen": { "units": 34, "fronts": 49, "looks": 18, "frontStyles": 7, "worktops": 17, "splashes": 11 },
+  "house": {
+    "floors": 15, "floors80x80": 11,
+    "furnitureOptions": 15, "finishOptions": 11, "gardenOptions": 12, "playOptions": 5, "libraryOptions": 6,
+    "bathSchemes": 18, "bathFloors": 12, "bathTreatments": 6, "bathVanities": 8, "bathMetals": 7,
+    "windowsFromPdf": 11, "lightPoints": 73, "outlets": 113
+  }
 }
