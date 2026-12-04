@@ -1176,3 +1176,6 @@ html[data-motion="full"] .acct:not([hidden]) .acct-box { animation: rise .35s va
 .book-kind { background: #0e0a17; border-color: rgba(203, 184, 255, .24); color: var(--ink); }
 .book-kind:has(input:checked) { border-color: var(--lilac, #cbb8ff); box-shadow: 0 0 0 3px rgba(203, 184, 255, .16); }
 .book-dlg .field-check label { color: var(--muted, #b9aed0); }
+
+/* ״מעל 800״ — המילה לפני המספר, קטנה יותר */
+.stat dd .stat-pre { font-size: .5em; font-weight: 600; vertical-align: middle; }

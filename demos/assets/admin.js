@@ -11,10 +11,10 @@
   };
 
   const BRANCHES = [
-    { id: 'ramat-eshkol', name: 'רמת אשכול', city: 'ירושלים', venue: 'בתיאום עם צוות המקהלה', ages: '8–12', times: 'יעודכן' },
-    { id: 'neve-yaakov', name: 'נווה יעקב', city: 'ירושלים', venue: 'מינהל קהילתי נווה יעקב', ages: '8–12', times: 'יעודכן' },
-    { id: 'ramah-a', name: 'רמה א׳', city: 'בית שמש', venue: 'מתנ״ס גוונים', ages: '8–12', times: 'יעודכן' },
-    { id: 'ramah-d', name: 'רמה ד׳', city: 'בית שמש', venue: 'מרכז קהילתי דורות', ages: '8–12', times: 'יעודכן' },
+    { id: 'ramat-eshkol', name: 'רמת אשכול', city: 'ירושלים', venue: 'בתיאום עם צוות המקהלה', ages: '7–13', times: 'יעודכן' },
+    { id: 'neve-yaakov', name: 'נווה יעקב', city: 'ירושלים', venue: 'מינהל קהילתי נווה יעקב', ages: '7–13', times: 'יעודכן' },
+    { id: 'ramah-a', name: 'רמה א׳', city: 'בית שמש', venue: 'מתנ״ס גוונים', ages: '7–13', times: 'יעודכן' },
+    { id: 'ramah-d', name: 'רמה ד׳', city: 'בית שמש', venue: 'מרכז קהילתי דורות', ages: '7–13', times: 'יעודכן' },
   ];
   const STATUSES = [['new', 'חדשה'], ['contacted', 'נוצר קשר'], ['audition', 'נקבע מבדק'], ['accepted', 'התקבל לחוג'], ['declined', 'לא התאים']];
   const statusLabel = Object.fromEntries(STATUSES);

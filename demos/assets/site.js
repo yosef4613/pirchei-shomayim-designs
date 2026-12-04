@@ -190,9 +190,9 @@
   const formFit = $('[data-form-fit]');
   fitBtns.forEach((b) => b.addEventListener('click', () => {
     const n = Number(b.dataset.age);
-    const ok = n >= 8 && n <= 12;
+    const ok = n >= 7 && n <= 13;
     fitBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    const msg = ok ? fill(data.fit.ok, { n }) : (n < 8 ? data.fit.young : data.fit.old);
+    const msg = ok ? fill(data.fit.ok, { n }) : (n < 7 ? data.fit.young : data.fit.old);
     // התשובה מופיעה גם כאן וגם בראש הטופס, ומשם ממשיכים ישר להרשמה
     [fitOut, formFit].forEach((el) => {
       if (!el) return;
@@ -1140,11 +1140,11 @@
     const agentTools = [
       {
         name: 'list_classes',
-        description: 'Choir classes for boys aged 8–12 (Jerusalem and Beit Shemesh) with the link to leave details.',
+        description: 'Choir classes for boys aged 7–13 (Jerusalem and Beit Shemesh) with the link to leave details.',
         inputSchema: { type: 'object', properties: { city: { type: 'string', description: 'Jerusalem / Beit Shemesh, or in Hebrew' } } },
         execute: async ({ city } = {}) => asText(data.branches
           .filter((b) => !city || lc(data.cities[b.city]).includes(lc(city)) || lc(b.city).includes(lc(city).replace(/\s+/g, '-')))
-          .map((b) => ({ id: b.id, city: data.cities[b.city], name: b.name, registration: b.reg, ages: '8–12', join: `${location.origin}${homePath}?branch=${b.id}#join-form-area` }))),
+          .map((b) => ({ id: b.id, city: data.cities[b.city], name: b.name, registration: b.reg, ages: '7–13', join: `${location.origin}${homePath}?branch=${b.id}#join-form-area` }))),
       },
       {
         name: 'search_songs',

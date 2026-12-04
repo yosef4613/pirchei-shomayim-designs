@@ -10,7 +10,7 @@ import { seoText } from './seo.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'demos');
-const VERSION = '38';
+const VERSION = '39';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
 const LIVE = 'https://pirchei-shomayim.com/';
@@ -259,11 +259,10 @@ ${sprite}
           <a class="btn btn-mint btn-lg" href="#join">${esc(t.hero.cta)}${icon('arrow', 'ico-dir')}</a>
           <a class="text-link listen-link" href="#music">${icon('play')}<span>${esc(t.hero.listen)}</span></a>
         </div>
-        <ul class="trust">
+        ${t.hero.trust.length ? `<ul class="trust">
           ${t.hero.trust.map((x) => `<li>${icon('check')}${esc(x)}</li>`).join('\n          ')}
-        </ul>
+        </ul>` : ''}
       </div>
-      <p class="motto" aria-hidden="true">${esc(t.hero.motto)}</p>
     </div>
   </section>
 
@@ -283,7 +282,7 @@ ${sprite}
 
         <div class="fit" role="group" aria-labelledby="fit-q">
           <p class="fit-q" id="fit-q"><b>${esc(t.join.fit.q)}</b> <span>${esc(t.join.fit.note)}</span></p>
-          <div class="fit-ages">${[7, 8, 9, 10, 11, 12, 13].map((n) => `<button type="button" class="chip fit-age" data-age="${n}" aria-pressed="false" aria-label="${esc(t.join.fit.label)}: ${n === 13 ? t.join.fit.older : n}"><bdi dir="ltr">${n === 13 ? t.join.fit.older : n}</bdi></button>`).join('')}</div>
+          <div class="fit-ages">${[7, 8, 9, 10, 11, 12, 13, 14].map((n) => `<button type="button" class="chip fit-age" data-age="${n}" aria-pressed="false" aria-label="${esc(t.join.fit.label)}: ${n === 14 ? t.join.fit.older : n}"><bdi dir="ltr">${n === 14 ? t.join.fit.older : n}</bdi></button>`).join('')}</div>
           <p class="fit-result" data-fit-result aria-live="polite"></p>
         </div>
 
@@ -310,7 +309,7 @@ ${sprite}
         <p class="more-link"><a class="text-link" href="/${langSuffix}classes/">${esc(S.links.classes)}${icon('arrow', 'ico-dir')}</a></p>` : ''}
 
         <div class="join-form-area" id="join-form-area">
-          <form class="join-form" id="join-form" novalidate aria-labelledby="form-title"${live ? ` toolname="request_choir_class" tooldescription="${esc(lang === 'he' ? 'השארת פרטים לחוג מקהלה לבנים בגילאי 8–12 (ירושלים או בית שמש). צוות המקהלה חוזר לתיאום מבדק התאמה קצר.' : 'Leave details for a boys’ choir class (ages 8–12, Jerusalem or Beit Shemesh). The choir team calls back to arrange a short audition.')}"` : ''}>
+          <form class="join-form" id="join-form" novalidate aria-labelledby="form-title"${live ? ` toolname="request_choir_class" tooldescription="${esc(lang === 'he' ? 'השארת פרטים לחוג מקהלה לבנים בגילאי 7–13 (ירושלים או בית שמש). צוות המקהלה חוזר לתיאום מבדק התאמה קצר.' : 'Leave details for a boys’ choir class (ages 7–13, Jerusalem or Beit Shemesh). The choir team calls back to arrange a short audition.')}"` : ''}>
             <h3 id="form-title" tabindex="-1">${esc(t.form.title)}</h3>
             <p class="form-fit" data-form-fit hidden></p>
             <p class="branch-chosen" data-branch-chosen hidden><span>${esc(t.form.chosenLabel)}</span> <b data-branch-chosen-name></b> <button type="button" class="link-btn" data-branch-change>${esc(t.form.change)}</button></p>
@@ -408,7 +407,7 @@ ${sprite}
         ${t.why.items.map(([h, p], i) => `<li class="why-card" data-reveal style="--d:${i * 90}ms"><span class="why-ico">${icon(['heart', 'wave', 'mic', 'book'][i])}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n        ')}
       </ul>
       <dl class="stats">
-        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.views ? `{{PSV:${lang}:n:${s.value}}}` : live && s.subs ? `{{PSV:${lang}:subs:${s.value}}}` : live && s.value === songs.length ? SN : s.value; const sf = live && s.views ? `{{PSV:${lang}:s}}` : esc(s.suffix); return `<bdi data-count="${v}" data-suffix="${sf}">${v}${sf}</bdi>`; })()}</dd></div>`).join('\n        ')}
+        ${t.stats.map((s) => `<div class="stat" data-reveal><dt>${esc(s.label)}</dt><dd>${s.prefix ? `<span class="stat-pre">${esc(s.prefix)}</span> ` : ''}${s.text ? `<bdi>${esc(s.text)}</bdi>` : (() => { const v = live && s.views ? `{{PSV:${lang}:n:${s.value}}}` : live && s.subs ? `{{PSV:${lang}:subs:${s.value}}}` : live && s.value === songs.length ? SN : s.value; const sf = live && s.views ? `{{PSV:${lang}:s}}` : esc(s.suffix); return `<bdi data-count="${v}" data-suffix="${sf}">${v}${sf}</bdi>`; })()}</dd></div>`).join('\n        ')}
       </dl>
     </div>
   </section>
@@ -970,7 +969,7 @@ ${urlEntry('privacy/', false)}
 // תיאור האתר לכלי בינה מלאכותית (מחליף את הקובץ הישן שנוצר אוטומטית)
 write(join(DIST, 'llms.txt'), `# מקהלת פרחי שמיים · Pirchei Shomayim Boys’ Choir
 
-> מקהלת ילדים וחוגי מקהלה ופיתוח קול לבנים בגילאי 8–12 בירושלים ובבית שמש, בניצוח ר׳ מרדכי גורדון. Boys’ choir and choir classes for boys aged 8–12 in Jerusalem and Beit Shemesh, conducted by R’ Mordechai Gordon.
+> מקהלת ילדים וחוגי מקהלה ופיתוח קול לבנים בגילאי 7–13 בירושלים ובבית שמש, בניצוח ר׳ מרדכי גורדון. Boys’ choir and choir classes for boys aged 7–13 in Jerusalem and Beit Shemesh, conducted by R’ Mordechai Gordon.
 
 ## עמודים · Pages
 
@@ -1209,11 +1208,11 @@ const agentData = Object.fromEntries(['he', 'en'].map((key) => {
   return [key, {
     choir: {
       name: key === 'he' ? 'מקהלת פרחי שמיים' : 'Pirchei Shomayim Boys’ Choir', description: t.description,
-      about: t.about.paras, conductor: S.info.about.conductorText, ages: '8–12', cities: Object.values(t.join.cities),
+      about: t.about.paras, conductor: S.info.about.conductorText, ages: '7–13', cities: Object.values(t.join.cities),
       website: ABS(home), join: ABS(`${home}#join`), contact: ABS(`/${pre}contact/`), email: CHOIR_EMAIL, channel: CHANNEL_URL,
       offers: S.info.about.do.map((d) => d.replace('{n}', songs.length)),
     },
-    classes: branches.map((b) => ({ id: b.id, city: t.join.cities[b.city], name: b[key].name, registration: b[key].venue, ages: '8–12', join: ABS(`${home}?branch=${b.id}#join-form-area`) })),
+    classes: branches.map((b) => ({ id: b.id, city: t.join.cities[b.city], name: b[key].name, registration: b[key].venue, ages: '7–13', join: ABS(`${home}?branch=${b.id}#join-form-area`) })),
     how_to_join: S.classes.how,
     songs: songs.map((s) => ({ id: s.id, title: s[key], category: S.songs.cats[s.vertical ? 'short' : s.cat], duration: s.dur || '', play: ABS(`${home}#play=${s.id}`) })),
     faq: S.faq.items.map(([q, a]) => ({ q, a })),
@@ -1224,14 +1223,14 @@ write(join(DIST, 'ps', 'pages', 'agent-data.json'), JSON.stringify(agentData));
 // כרטיס שרת ה־MCP: ‎/.well-known/mcp/server-card.json
 const mcpTools = [
   { name: 'get_choir_info', description: 'About the Pirchei Shomayim boys’ choir (Jerusalem & Beit Shemesh): who we are, the conductor, ages, contact.', inputSchema: { type: 'object', properties: { lang: { type: 'string', enum: ['he', 'en'] } } } },
-  { name: 'list_classes', description: 'Choir classes for boys aged 8–12, by city, with the link to leave details.', inputSchema: { type: 'object', properties: { city: { type: 'string', description: 'Jerusalem / Beit Shemesh (or in Hebrew)' }, lang: { type: 'string', enum: ['he', 'en'] } } } },
+  { name: 'list_classes', description: 'Choir classes for boys aged 7–13, by city, with the link to leave details.', inputSchema: { type: 'object', properties: { city: { type: 'string', description: 'Jerusalem / Beit Shemesh (or in Hebrew)' }, lang: { type: 'string', enum: ['he', 'en'] } } } },
   { name: 'search_songs', description: 'The choir’s songs and music videos, with a link to play each one on the site.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 60 }, lang: { type: 'string', enum: ['he', 'en'] } } } },
   { name: 'get_faq', description: 'Questions parents ask before joining, with answers.', inputSchema: { type: 'object', properties: { lang: { type: 'string', enum: ['he', 'en'] } } } },
 ];
 write(join(DIST, 'ps', 'pages', 'mcp-tools.json'), JSON.stringify(mcpTools));
 write(join(DIST, '.well-known', 'mcp', 'server-card.json'), JSON.stringify({
   name: 'pirchei-shomayim', title: 'Pirchei Shomayim Boys’ Choir · מקהלת פרחי שמיים', version: '1.0.0',
-  description: 'Read-only information about the Pirchei Shomayim boys’ choir: choir classes for boys aged 8–12 in Jerusalem and Beit Shemesh, songs and music videos, and FAQ. Hebrew and English.',
+  description: 'Read-only information about the Pirchei Shomayim boys’ choir: choir classes for boys aged 7–13 in Jerusalem and Beit Shemesh, songs and music videos, and FAQ. Hebrew and English.',
   serverInfo: { name: 'pirchei-shomayim', title: 'Pirchei Shomayim Boys’ Choir', version: '1.0.0' },
   protocolVersion: '2025-06-18',
   endpoint: `${LIVE}mcp`,
