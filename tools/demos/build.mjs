@@ -16,8 +16,9 @@ const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 const LIVE = 'https://pirchei-shomayim.com/';
 const LIVE_PLAN = 3;
 // מי בנה את האתר — מופיע בתחתית כל עמוד ובנתונים לגוגל
-const BUILDER = { name: 'YYG', url: 'https://yygweb.com/' };
-const credit = (t) => `<span class="footer-credit">${esc(t.footer.builtBy)} <a href="${BUILDER.url}" target="_blank" rel="noopener">${BUILDER.name}</a></span>`;
+const BUILDER = { name: 'YYG Web Design', person: { he: 'יהודה גורדון', en: 'Yehuda Gordon' }, url: 'https://yygweb.com/' };
+// הקרדיט בתחתית: ״YYG Web Design | יהודה גורדון״ (באנגלית: Yehuda Gordon)
+const credit = (t) => `<span class="footer-credit">${esc(t.footer.builtBy)} <a href="${BUILDER.url}" target="_blank" rel="noopener">${BUILDER.name} | ${esc(BUILDER.person[t.lang] || BUILDER.person.he)}</a></span>`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const catShort = {
