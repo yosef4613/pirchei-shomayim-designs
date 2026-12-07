@@ -425,6 +425,36 @@ function ps_is_bot($p) {
 	return !empty($p['website']) || (isset($p['t']) && (int) $p['t'] < 1500);
 }
 
+/** טלפון אמיתי: ישראלי (0…, ‎+972…) או בינלאומי עם קידומת (+ / 00). לא ״1000000000״ ולא ספרה אחת שחוזרת */
+function ps_phone_ok($phone) {
+	$p = preg_replace('/[\s\-().\/]/', '', (string) $phone);
+	if (!preg_match('/^(0\d{8,9}|\+?972\d{8,9}|(\+|00)[1-9]\d{7,13})$/', $p)) {
+		return false;
+	}
+	$d = preg_replace('/\D/', '', $p);
+	return !preg_match('/^(\d)\1+$/', substr($d, -9)) && !preg_match('/(\d)\1{6,}/', $d); // 000000000 / 1111111 — לא מספר אמיתי
+}
+
+/** ספאם פרסומי בטופס: קישור, כתובת אתר או מייל בתוך שדות הטקסט (הורה אמיתי לא כותב ״touristward.com״ בהערות) */
+function ps_spam_reason($texts) {
+	foreach ((array) $texts as $t) {
+		$t = (string) $t;
+		if ($t === '') { continue; }
+		if (preg_match('~https?:|www\.|\b[a-z0-9][a-z0-9-]*\.(com|net|org|io|co|info|biz|ru|xyz|online|site|top|shop|store|app|link|click|me|us|uk|de)\b|[^\s@]+@[^\s@]+\.[a-z]{2,}~i', $t)) {
+			return 'link';
+		}
+	}
+	return '';
+}
+
+/** נחסם כספאם: לא נשמר ולא נשלח מייל לאף אחד. נשמר רק יומן קצר (30 האחרונים) לבדיקה */
+function ps_spam_log($form, $name, $email, $reason) {
+	$log = get_option('ps_spam_log', []);
+	$log = is_array($log) ? $log : [];
+	array_unshift($log, ['date' => gmdate('c'), 'form' => $form, 'name' => mb_substr((string) $name, 0, 60), 'email' => mb_substr((string) $email, 0, 80), 'reason' => $reason]);
+	update_option('ps_spam_log', array_slice($log, 0, 30), false);
+}
+
 /** מונה פעולות: true אם עברו את המכסה */
 function ps_rate_hit($key, $max, $ttl) {
 	$key = 'ps_rl_' . md5($key . wp_salt('nonce'));
@@ -502,7 +532,7 @@ function ps_rest_inquiry(WP_REST_Request $req) {
 	$err = [];
 	if (!isset(PS_BRANCHES[$d['branch']])) { $err['branch'] = 'required'; }
 	if ($d['parent'] === '') { $err['parent'] = 'required'; } // שם הילד, החיידר והכיתה — רשות
-	if (!preg_match('/^\d{9,12}$/', preg_replace('/[\s\-().+]/', '', $d['phone']))) { $err['phone'] = 'invalid'; }
+	if (!ps_phone_ok($d['phone'])) { $err['phone'] = 'invalid'; }
 	if (!is_email($d['email'])) { $err['email'] = 'invalid'; }
 	if ($d['age'] < 5 || $d['age'] > 16) { $err['age'] = 'invalid'; }
 	if (empty($p['consent'])) { $err['consent'] = 'required'; }
@@ -511,6 +541,10 @@ function ps_rest_inquiry(WP_REST_Request $req) {
 	}
 	if ($req->get_param('dry_run')) {
 		return new WP_REST_Response(['ok' => true, 'dry_run' => true], 200);
+	}
+	if (($why = ps_spam_reason([$d['parent'], $d['child'], $d['cheder'], $d['grade'], $d['notes']])) !== '') {
+		ps_spam_log('inquiry', $d['parent'], $d['email'], $why);
+		return new WP_REST_Response(['ok' => true], 200);
 	}
 	if (ps_rate_limited('inq')) {
 		return ps_fail('too_many', 429);

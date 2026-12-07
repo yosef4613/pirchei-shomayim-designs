@@ -47,7 +47,7 @@ function ps_rest_booking(WP_REST_Request $req) {
 	$err = [];
 	if ($d['kind'] === '') { $err['kind'] = 'required'; }
 	if ($d['name'] === '') { $err['name'] = 'required'; }
-	if (!preg_match('/^\d{9,12}$/', preg_replace('/[\s\-().+]/', '', $d['phone']))) { $err['phone'] = 'invalid'; }
+	if (!ps_phone_ok($d['phone'])) { $err['phone'] = 'invalid'; }
 	if ($raw_email !== '' && !is_email($d['email'])) { $err['email'] = 'invalid'; }
 	if (empty($p['consent'])) { $err['consent'] = 'required'; }
 	if ($err) {
@@ -55,6 +55,10 @@ function ps_rest_booking(WP_REST_Request $req) {
 	}
 	if ($req->get_param('dry_run')) {
 		return new WP_REST_Response(['ok' => true, 'dry_run' => true], 200);
+	}
+	if (($why = ps_spam_reason([$d['name'], $d['notes']])) !== '') { // ״מקום האירוע״ יכול להיות שם של אתר — לא בודקים אותו
+		ps_spam_log('booking', $d['name'], $d['email'], $why);
+		return new WP_REST_Response(['ok' => true], 200);
 	}
 	if (ps_rate_limited('book')) {
 		return ps_fail('too_many', 429);

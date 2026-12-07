@@ -15,6 +15,7 @@
   });
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const phoneOk = (v) => { const p = v.replace(/[\s\-().\/]/g, ''); const d = p.replace(/\D/g, ''); return /^(0\d{8,9}|\+?972\d{8,9}|(\+|00)[1-9]\d{7,13})$/.test(p) && !/^(\d)\1+$/.test(d.slice(-9)) && !/(\d)\1{6,}/.test(d); };
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
   const motionOn = () => doc.dataset.motion !== 'reduce';
   const pageStart = Date.now(); // טופס שנשלח תוך שנייה מהטעינה הוא כמעט תמיד רובוט
@@ -217,7 +218,7 @@
   const validators = {
     branch: (v) => (v ? '' : T.branch),
     email: (v) => (!v ? T.required : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : T.email),
-    phone: (v) => { const d = v.replace(/[\s\-().+]/g, ''); return !v ? T.required : /^\d{9,12}$/.test(d) ? '' : T.phone; },
+    phone: (v) => (!v ? T.required : phoneOk(v) ? '' : T.phone),
     age: (v) => { const n = Number(v); return v === '' ? T.required : Number.isInteger(n) && n >= 5 && n <= 16 ? '' : T.age; },
     consent: (_, el) => (el.checked ? '' : T.consent),
   };
@@ -695,10 +696,9 @@
     bf.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = bf.elements; const v = (k) => f[k].value.trim();
-      const phoneD = v('phone').replace(/[\s\-().+]/g, '');
       const errs = {
         name: v('name') ? '' : T.required,
-        phone: !v('phone') ? T.required : /^\d{9,12}$/.test(phoneD) ? '' : T.phone,
+        phone: !v('phone') ? T.required : phoneOk(v('phone')) ? '' : T.phone,
         email: !v('email') || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')) ? '' : T.email,
         consent: f.consent.checked ? '' : T.required,
       };

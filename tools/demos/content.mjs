@@ -313,7 +313,7 @@ const he = {
   },
 
   js: {
-    required: 'שדה חובה', email: 'כתובת המייל לא תקינה', phone: 'מספר טלפון לא תקין',
+    required: 'שדה חובה', email: 'כתובת המייל לא תקינה', phone: 'מספר טלפון לא תקין (למשל 050-1234567)',
     age: 'גיל בין 5 ל־16', branch: 'בחרו חוג', consent: 'יש לאשר את הפנייה',
     summary: 'יש לתקן {n} שדות לפני השליחה',
     // באתר החי: שליחה אמיתית לשרת
@@ -553,7 +553,7 @@ const en = {
   },
 
   js: {
-    required: 'Required', email: 'Please enter a valid email', phone: 'Please enter a valid phone number',
+    required: 'Required', email: 'Please enter a valid email', phone: 'Please enter a valid phone number (e.g. 050-1234567)',
     age: 'Age between 5 and 16', branch: 'Please choose a class', consent: 'Please confirm to continue',
     summary: 'Please fix {n} fields before sending',
     sending: 'Sending…', liveSent: 'We’ve sent a confirmation email to {email}.',
