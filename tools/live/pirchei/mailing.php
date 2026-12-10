@@ -46,8 +46,50 @@ function ps_mailing_fields($p) {
 		'time' => preg_match('/^\d{2}:\d{2}$/', isset($f['time']) ? (string) $f['time'] : '') ? $f['time'] : '',
 		'credits' => $t('credits', 200), 'text' => isset($f['text']) ? mb_substr(sanitize_textarea_field((string) $f['text']), 0, 3000) : '',
 		'video' => ps_video_id(isset($f['video']) ? $f['video'] : ''), 'link' => $url('link'), 'button' => $t('button', 40),
-		'file' => $url('file'), 'file_kind' => (isset($f['file_kind']) && in_array($f['file_kind'], ['image', 'pdf'], true)) ? $f['file_kind'] : '',
+		'files' => ps_mailing_files($f), 'link2' => $url('link2'), 'link2_label' => $t('link2_label', 60),
 	];
+}
+
+/** קבצים מצורפים: תמונה, PDF או קובץ שמע — עד 6 (וגם קובץ אחד בשדות הישנים) */
+function ps_mailing_files($f) {
+	$out = [];
+	$list = isset($f['files']) && is_array($f['files']) ? array_slice($f['files'], 0, 6) : [];
+	if (!$list && !empty($f['file'])) {
+		$list = [['url' => $f['file'], 'kind' => isset($f['file_kind']) ? $f['file_kind'] : '', 'name' => '']];
+	}
+	foreach ($list as $x) {
+		if (!is_array($x)) { continue; }
+		$u = esc_url_raw(trim((string) (isset($x['url']) ? $x['url'] : '')), ['http', 'https']);
+		$k = isset($x['kind']) && in_array($x['kind'], ['image', 'pdf', 'audio'], true) ? $x['kind'] : '';
+		if ($u !== '' && $k !== '') {
+			$out[] = ['url' => $u, 'kind' => $k, 'name' => mb_substr(sanitize_text_field((string) (isset($x['name']) ? $x['name'] : '')), 0, 60)];
+		}
+	}
+	return $out;
+}
+
+/** הקבצים והקישור הנוסף בתוך המייל: תמונה ראשונה בגוף המייל, והשאר — קישורים ברורים */
+function ps_mailing_attach($o, $f) {
+	$links = [];
+	foreach ($f['files'] as $x) {
+		$nm = $x['name'] !== '' ? ' — ' . $x['name'] : '';
+		if ($x['kind'] === 'image' && empty($o['image'])) {
+			$o['image'] = [$x['url'], $f['link'] !== '' ? $f['link'] : $x['url'], $o['title']];
+		} elseif ($x['kind'] === 'image') {
+			$links[] = ['לתמונה' . $nm, $x['url']];
+		} elseif ($x['kind'] === 'audio') {
+			$links[] = ['להאזנה לקובץ השמע' . $nm, $x['url']];
+		} else {
+			$links[] = ['למסמך המלא (PDF)' . $nm, $x['url']];
+		}
+	}
+	if ($f['link2'] !== '') {
+		$links[] = [$f['link2_label'] !== '' ? $f['link2_label'] : 'לקישור נוסף', $f['link2']];
+	}
+	if ($links) {
+		$o['links'] = $links;
+	}
+	return $o;
 }
 
 function ps_mailing_errors($tpl, $f) {
@@ -124,12 +166,8 @@ function ps_mailing_build($tpl, $f, $sub = null) {
 		}
 		if ($f['link'] !== '') { $o['button'] = [$f['button'] !== '' ? $f['button'] : 'לפרטים', $f['link']]; }
 	}
-	// מודעה או מסמך מצורפים
-	if ($f['file'] !== '' && $f['file_kind'] === 'image' && empty($o['image'])) {
-		$o['image'] = [$f['file'], $f['link'] !== '' ? $f['link'] : $f['file'], $o['title']];
-	} elseif ($f['file'] !== '' && $f['file_kind'] === 'pdf') {
-		$o['link'] = ['למודעה המלאה (PDF)', $f['file']];
-	}
+	// תמונות, קבצי שמע, מסמכים וקישור נוסף
+	$o = ps_mailing_attach($o, $f);
 	$topic = PS_MAIL_TPLS[$tpl]['topic'];
 	$why = $topic ? 'קיבלתם את המייל כי נרשמתם לעדכונים על ' . PS_TOPICS[$topic]['he'] . '.' : 'קיבלתם את המייל כי נרשמתם לעדכונים מהמקהלה.';
 	$o['unsub'] = [$why, 'להסרה מהרשימה', $sub ? ps_unsub_page_url($sub['id'], $sub['token']) : home_url('/')];
@@ -180,8 +218,8 @@ function ps_mailing_preview(WP_REST_Request $req) {
 		return ps_private(ps_fail('invalid', 400));
 	}
 	$u = wp_get_current_user();
-	list($subject, $o) = ps_mailing_build($tpl, $f, ['id' => 0, 'email' => $u->user_email, 'name' => $u->display_name, 'token' => 'preview']);
-	return ps_admin_ok(['subject' => $subject, 'html' => ps_mail_html('he', $o), 'count' => count(ps_mailing_recipients($tpl)), 'errors' => (object) ps_mailing_errors($tpl, $f)]);
+	list($subject, $o) = ps_mailing_via_reach() ? ps_mailing_build_reach($tpl, $f) : ps_mailing_build($tpl, $f, ['id' => 0, 'email' => $u->user_email, 'name' => $u->display_name, 'token' => 'preview']);
+	return ps_admin_ok(['subject' => $subject, 'html' => ps_mail_html('he', $o), 'count' => count(ps_mailing_recipients($tpl)), 'reach' => ps_mailing_via_reach(), 'errors' => (object) ps_mailing_errors($tpl, $f)]);
 }
 
 function ps_mailing_test(WP_REST_Request $req) {
@@ -190,7 +228,7 @@ function ps_mailing_test(WP_REST_Request $req) {
 		return ps_private(ps_fail('invalid', 400, $tpl ? $err : []));
 	}
 	$u = wp_get_current_user();
-	list($subject, $o) = ps_mailing_build($tpl, $f, ['id' => 0, 'email' => $u->user_email, 'name' => $u->display_name, 'token' => 'test']);
+	list($subject, $o) = ps_mailing_via_reach() ? ps_mailing_build_reach($tpl, $f) : ps_mailing_build($tpl, $f, ['id' => 0, 'email' => $u->user_email, 'name' => $u->display_name, 'token' => 'test']);
 	$ok = ps_send_mail($u->user_email, '[בדיקה] ' . $subject, 'he', $o, PS_PUBLIC_EMAIL);
 	return $ok ? ps_admin_ok(['to' => $u->user_email]) : ps_private(ps_fail('mail', 500));
 }
@@ -212,13 +250,159 @@ function ps_mailing_start(WP_REST_Request $req) {
 	foreach (['tpl' => $tpl, 'fields' => $f, 'recipients' => $ids, 'pos' => 0, 'ok' => 0, 'fail' => 0, 'status' => 'sending', 'by' => wp_get_current_user()->display_name] as $k => $v) {
 		update_post_meta($id, '_ps_' . $k, $v);
 	}
+	if (ps_mailing_via_reach()) {
+		update_post_meta($id, '_ps_via', 'reach');
+		$err = ps_mailing_reach_start($id, $tpl, $f, $ids);
+		if ($err !== '') {
+			update_post_meta($id, '_ps_status', 'paused');
+			update_post_meta($id, '_ps_error', $err);
+		}
+	}
 	return ps_admin_ok(['mailing' => ps_mailing_row(get_post($id))]);
+}
+
+/* ------------------------------------------------------------------
+ * דיוור דרך תוכנית השיווק (Reach) — בלי מגבלת 100 מיילים ביום של תיבת המייל.
+ * לכל דיוור: תגית משלו → כל המקבלים מקבלים אותה → רשימה לפי התגית → קמפיין → שליחה.
+ * כך המקבלים הם בדיוק הרשימה שבאתר (אישרו, בחרו בנושא, לא ביקשו הסרה).
+ * ------------------------------------------------------------------ */
+function ps_mailing_via_reach() {
+	return function_exists('ps_reach_ready') && ps_reach_ready();
+}
+
+/** המייל לתוכנית השיווק: אותו מייל, בלי שם אישי ובלי קישור ההסרה שלנו (תוכנית השיווק מוסיפה קישור הסרה משלה) */
+function ps_mailing_build_reach($tpl, $f) {
+	list($subject, $o) = ps_mailing_build($tpl, $f, null);
+	$o['note'] = $o['unsub'][0] . ' שאלה? השיבו למייל הזה.';
+	unset($o['unsub']);
+	return [$subject, $o];
+}
+
+function ps_reach_first_uuid($d) {
+	if (is_array($d) && !empty($d['uuid'])) {
+		return (string) $d['uuid'];
+	}
+	$list = is_array($d) && isset($d['data']) && is_array($d['data']) ? $d['data'] : (is_array($d) ? $d : []);
+	foreach ($list as $x) {
+		if (is_array($x) && !empty($x['uuid'])) {
+			return (string) $x['uuid'];
+		}
+	}
+	return '';
+}
+
+/** מכין את הדיוור בתוכנית השיווק. מחזיר '' אם הכול בסדר, אחרת קוד שגיאה */
+function ps_mailing_reach_start($id, $tpl, $f, $ids) {
+	$label = 'דיוור #' . $id . ' · ' . wp_date('j.n.Y');
+	list($code, $d) = ps_reach_api('POST', '/tags', ['names' => [$label]]);
+	$tag = ps_reach_ok($code) ? ps_reach_first_uuid($d) : '';
+	if ($tag === '') {
+		return 'reach_tag';
+	}
+	$contacts = [];
+	foreach ($ids as $sid) {
+		$email = (string) get_post_meta($sid, '_ps_email', true);
+		if (!is_email($email)) {
+			continue;
+		}
+		$ct = ['email' => $email];
+		list($first, $last) = ps_reach_names((string) get_post_meta($sid, '_ps_name', true));
+		if ($first !== '' && !is_email($first)) { $ct['name'] = mb_substr($first, 0, 60); }
+		if ($last !== '') { $ct['surname'] = mb_substr($last, 0, 60); }
+		$contacts[] = $ct;
+	}
+	foreach (array_chunk($contacts, 500) as $chunk) {
+		list($code) = ps_reach_api('POST', '/contacts/bulk', ['contacts' => $chunk, 'tag_uuids' => [$tag], 'note' => 'רשום לעדכונים — מהאתר']);
+		if (!ps_reach_ok($code)) {
+			return 'reach_contacts';
+		}
+	}
+	list($code, $sg) = ps_reach_api('POST', '/segmentation/segments', ['name' => $label, 'logic' => 'AND', 'conditions' => [['attribute' => 'tag', 'operator' => 'equals', 'value' => $tag]]]);
+	$seg = ps_reach_ok($code) ? ps_reach_first_uuid($sg) : '';
+	if ($seg === '') {
+		return 'reach_segment';
+	}
+	list($subject, $o) = ps_mailing_build_reach($tpl, $f);
+	list($code, $t) = ps_reach_api('POST', '/templates', ['title' => mb_substr($label . ' · ' . $subject, 0, 250), 'template_content' => ps_mail_html('he', $o)]);
+	if (!ps_reach_ok($code) || empty($t['uuid'])) {
+		return 'reach_template';
+	}
+	$pre = '';
+	foreach ($o['paras'] as $para) {
+		if (mb_strlen($para) > 12) { $pre = $para; break; }
+	}
+	list($code, $c) = ps_reach_api('POST', '/campaigns', ['sender_name' => 'מקהלת פרחי שמיים', 'sender_email' => PS_PUBLIC_EMAIL,
+		'title' => mb_substr($label . ' · ' . $subject, 0, 250), 'subject' => mb_substr($subject, 0, 250), 'template_uuid' => $t['uuid'],
+		'metadata' => ['preheader' => mb_substr($pre, 0, 250), 'source' => 'אזור הניהול באתר']]);
+	if (!ps_reach_ok($code) || empty($c['uuid'])) {
+		return 'reach_campaign';
+	}
+	list($code) = ps_reach_api('PATCH', '/campaigns/' . rawurlencode($c['uuid']), ['all_contacts' => false, 'segment_uuids' => [$seg]]);
+	if (!ps_reach_ok($code)) {
+		return 'reach_audience';
+	}
+	foreach (['reach_tag' => $tag, 'reach_segment' => $seg, 'campaign' => $c['uuid'], 'expected' => count($contacts), 'started' => time(), 'last_count' => -1] as $k => $v) {
+		update_post_meta($id, '_ps_' . $k, $v);
+	}
+	return '';
+}
+
+/**
+ * צעד אחד: מחכים שכל המקבלים ייכנסו לרשימה בתוכנית השיווק (זה לוקח כמה שניות), ואז שולחים.
+ * הדפדפן קורא לזה שוב ושוב עד שהדיוור נשלח.
+ */
+function ps_mailing_reach_tick($id) {
+	$m = function ($k) use ($id) { return get_post_meta($id, '_ps_' . $k, true); };
+	$row = function ($extra = []) use ($id) { return ps_admin_ok(['mailing' => ps_mailing_row(get_post($id))] + $extra); };
+	if ($m('status') === 'done') {
+		return $row();
+	}
+	if ($m('status') === 'paused') { // ״המשך שליחה״ — מנסים שוב
+		update_post_meta($id, '_ps_status', 'sending');
+		delete_post_meta($id, '_ps_error');
+		if ((string) $m('campaign') === '') {
+			$err = ps_mailing_reach_start($id, $m('tpl'), (array) $m('fields'), (array) $m('recipients'));
+			if ($err !== '') {
+				update_post_meta($id, '_ps_status', 'paused');
+				update_post_meta($id, '_ps_error', $err);
+				return $row();
+			}
+		}
+	}
+	$expected = (int) $m('expected');
+	list($code, $d) = ps_reach_api('GET', '/segmentation/segments/' . rawurlencode((string) $m('reach_segment')) . '/count');
+	$n = ps_reach_ok($code) && isset($d['count']) ? (int) $d['count'] : 0;
+	$last = (int) $m('last_count');
+	$waited = time() - (int) $m('started');
+	update_post_meta($id, '_ps_last_count', $n);
+	update_post_meta($id, '_ps_pos', min($n, (int) count((array) $m('recipients'))));
+	$ready = $n > 0 && ($n >= $expected || ($waited > 60 && $n === $last) || $waited > 240);
+	if (!$ready) {
+		if ($waited > 600) {
+			update_post_meta($id, '_ps_status', 'paused');
+			update_post_meta($id, '_ps_error', 'reach_slow');
+		}
+		return $row(['wait' => true]);
+	}
+	list($code, $sd) = ps_reach_api('POST', '/campaigns/' . rawurlencode((string) $m('campaign')) . '/send');
+	if (!ps_reach_ok($code)) {
+		update_post_meta($id, '_ps_status', 'paused');
+		update_post_meta($id, '_ps_error', 'reach_send:' . (is_array($sd) && isset($sd['message']) ? mb_substr((string) $sd['message'], 0, 200) : $code));
+		return $row();
+	}
+	foreach (['ok' => $n, 'pos' => count((array) $m('recipients')), 'fail' => max(0, $expected - $n), 'status' => 'done', 'done_at' => current_time('mysql')] as $k => $v) {
+		update_post_meta($id, '_ps_' . $k, $v);
+	}
+	return $row();
 }
 
 function ps_mailing_batch(WP_REST_Request $req) {
 	$id = (int) $req['id'];
 	if (get_post_type($id) !== 'ps_mailing') {
 		return ps_private(ps_fail('not_found', 404));
+	}
+	if (get_post_meta($id, '_ps_via', true) === 'reach') {
+		return ps_mailing_reach_tick($id);
 	}
 	// שליחה אחת בכל פעם לכל דיוור (אם נפתחו שני חלונות)
 	$lock = 'ps_mailing_lock_' . $id;
@@ -265,10 +449,10 @@ function ps_mailing_row($p) {
 	$m = function ($k) use ($p) { return get_post_meta($p->ID, '_ps_' . $k, true); };
 	$f = (array) $m('fields');
 	return [
-		'link' => isset($f['link']) ? (string) $f['link'] : '', 'button' => isset($f['button']) ? (string) $f['button'] : '', 'file' => isset($f['file']) ? (string) $f['file'] : '',
+		'link' => isset($f['link']) ? (string) $f['link'] : '', 'button' => isset($f['button']) ? (string) $f['button'] : '', 'file' => !empty($f['files'][0]['url']) ? (string) $f['files'][0]['url'] : (isset($f['file']) ? (string) $f['file'] : ''), 'files' => isset($f['files']) && is_array($f['files']) ? count($f['files']) : 0,
 		'id' => $p->ID, 'subject' => $p->post_title, 'tpl' => (string) $m('tpl'), 'date' => get_post_time('c', true, $p),
 		'total' => $m('total') !== '' ? (int) $m('total') : count((array) $m('recipients')), 'pos' => (int) $m('pos'), 'ok' => (int) $m('ok'), 'fail' => (int) $m('fail'),
-		'status' => (string) $m('status'), 'by' => (string) $m('by'), 'branch' => (string) $m('branch'), 'via' => (string) $m('via'),
+		'status' => (string) $m('status'), 'by' => (string) $m('by'), 'branch' => (string) $m('branch'), 'via' => (string) $m('via'), 'error' => (string) $m('error'),
 	];
 }
 
@@ -336,13 +520,20 @@ function ps_admin_upload(WP_REST_Request $req) {
 	if ($data === false || strlen($data) < 8) {
 		return ps_private(ps_fail('invalid', 400));
 	}
-	if (strlen($data) > 6 * 1024 * 1024) {
-		return ps_private(ps_fail('too_big', 413));
-	}
-	$kinds = ["%PDF-" => ['pdf', 'pdf'], "\x89PNG" => ['png', 'image'], "\xFF\xD8\xFF" => ['jpg', 'image']];
+	$kinds = ["%PDF-" => ['pdf', 'pdf'], "\x89PNG" => ['png', 'image'], "\xFF\xD8\xFF" => ['jpg', 'image'], 'ID3' => ['mp3', 'audio'], 'OggS' => ['ogg', 'audio']];
 	$ext = ''; $kind = '';
 	foreach ($kinds as $magic => $k) {
 		if (strncmp($data, $magic, strlen($magic)) === 0) { list($ext, $kind) = $k; break; }
+	}
+	if (!$ext && substr($data, 4, 4) === 'ftyp' && preg_match('/^(M4A |M4B |mp42|isom|dash)/', substr($data, 8, 4))) {
+		list($ext, $kind) = ['m4a', 'audio']; // שמע מהטלפון (M4A)
+	} elseif (!$ext && strncmp($data, 'RIFF', 4) === 0 && substr($data, 8, 4) === 'WAVE') {
+		list($ext, $kind) = ['wav', 'audio'];
+	} elseif (!$ext && ord($data[0]) === 0xFF && (ord($data[1]) & 0xE0) === 0xE0) {
+		list($ext, $kind) = ['mp3', 'audio']; // MP3 בלי תגית בהתחלה
+	}
+	if (strlen($data) > ($kind === 'audio' ? 20 : 6) * 1024 * 1024) {
+		return ps_private(ps_fail('too_big', 413));
 	}
 	if (!$ext) {
 		return ps_private(ps_fail('type', 415));

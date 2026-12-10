@@ -760,7 +760,7 @@ add_action('template_redirect', function () {
 	}
 	$u = wp_get_current_user();
 	$cfg = ['email' => $u->user_email, 'name' => $u->display_name, 'notify' => $u->user_email, 'lang' => strpos($path, '/en/') === 0 ? 'en' : 'he'];
-	$inject = '<script>window.PS_ADMIN=' . wp_json_encode($cfg) . ';</script><script src="/ps/assets/admin-test.js?v=2" defer></script>';
+	$inject = '<script>window.PS_ADMIN=' . wp_json_encode($cfg) . ';</script><script src="/ps/assets/admin-test.js?v=3" defer></script>';
 	$html = str_replace('</body>', $inject . '</body>', ps_render_page(PS_PAGES . $map[$path])); // עם מספר השירים והשירים החדשים, כמו לכל מבקר
 	nocache_headers();
 	header('Cache-Control: private, no-store, max-age=0');

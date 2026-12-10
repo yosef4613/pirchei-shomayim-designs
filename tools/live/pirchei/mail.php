@@ -59,6 +59,10 @@ function ps_mail_html($lang, $o) {
 	if (!empty($o['link'])) {
 		$h .= '<p style="margin:0 0 12px;font-size:15px;"><a href="' . esc_url($o['link'][1]) . '" style="color:#4a19a0;font-weight:bold;">' . $e($o['link'][0]) . '</a></p>';
 	}
+	// קבצים וקישורים נוספים (קובץ שמע, מסמך, תמונה נוספת, תיקייה בדרייב)
+	foreach ((array) (isset($o['links']) ? $o['links'] : []) as $l) {
+		$h .= '<p style="margin:0 0 10px;font-size:15px;"><a href="' . esc_url($l[1]) . '" style="color:#4a19a0;font-weight:bold;">' . $e($l[0]) . '</a></p>';
+	}
 	if (!empty($o['note'])) {
 		$h .= '<p style="margin:6px 0 12px;font-size:14px;color:#6b6380;">' . $e($o['note']) . '</p>';
 	}
@@ -90,6 +94,9 @@ function ps_mail_text($lang, $o) {
 			$t[] = '';
 			$t[] = $o[$k][0] . ': ' . $o[$k][1];
 		}
+	}
+	foreach ((array) (isset($o['links']) ? $o['links'] : []) as $l) {
+		$t[] = $l[0] . ': ' . $l[1];
 	}
 	if (!empty($o['note'])) {
 		$t[] = '';

@@ -376,6 +376,36 @@
     }
   });
 
+  /* ---------- קבצים מצורפים למייל: תמונה, קובץ שמע או PDF — כמה ביחד ---------- */
+  const ATT_KIND = { image: 'תמונה', pdf: 'מסמך PDF', audio: 'קובץ שמע' };
+  const readFile = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  function attachBox(input, line, onChange) {
+    let list = [];
+    const render = (busy = '') => {
+      line.hidden = !list.length && !busy;
+      line.innerHTML = list.map((x, i) => `<span class="att"><span>${esc(ATT_KIND[x.kind] || 'קובץ')}: <b>${esc(x.name)}</b></span> <button type="button" class="link-btn" data-att-remove="${i}">הסרה</button></span>`).join('') + (busy ? `<span class="att is-busy">${esc(busy)}</span>` : '');
+    };
+    input.addEventListener('change', async () => {
+      const files = Array.from(input.files || []); input.value = '';
+      for (const file of files) {
+        if (list.length >= 6) { toast('אפשר לצרף עד 6 קבצים'); break; }
+        const audio = /\.(mp3|m4a|wav|ogg)$/i.test(file.name) || /^audio\//.test(file.type);
+        const max = audio ? 20 : 6;
+        if (file.size > max * 1024 * 1024) { toast(`${file.name}: הקובץ גדול מדי (עד ${max}MB)`); continue; }
+        render(`מעלה את ${file.name}…`);
+        try {
+          const up = await api('admin/upload', { name: file.name, data: await readFile(file) });
+          list.push({ url: up.url, kind: up.kind, name: file.name.replace(/\.[^.]+$/, '').slice(0, 60) });
+        } catch (err) {
+          toast(err.status === 415 ? `${file.name}: אפשר לצרף רק תמונה (JPG / PNG), PDF או קובץ שמע (MP3 / M4A / WAV / OGG)` : err.status === 413 ? `${file.name}: הקובץ גדול מדי` : `${file.name}: ההעלאה לא הצליחה. נסו שוב.`);
+        }
+        render(); onChange();
+      }
+    });
+    line.addEventListener('click', (e) => { const b = e.target.closest('[data-att-remove]'); if (!b) return; list.splice(Number(b.dataset.attRemove), 1); render(); onChange(); });
+    return { get: () => list.map(({ url, kind, name }) => ({ url, kind, name })), reset: () => { list = []; render(); } };
+  }
+
   /* ---------- שליחת דיוור ---------- */
   const TPL = {
     songs: { topic: 'songs', fields: [['video', 'קישור לשיר (הקליפ) — מדביקים, והשם והתמונה נשלפים לבד', true, 'url', 'https://youtu.be/…'], ['title', 'שם השיר', true], ['text', 'כמה מילים על השיר (רשות)', false, 'textarea'], ['credits', 'קרדיטים (רשות)', false, 'text', 'למשל: לחן ועיבוד…']] },
@@ -386,7 +416,7 @@
   const TPL_LABEL = { songs: 'שיר חדש', shows: 'הופעה', classes: 'חוג חדש', general: 'עדכון כללי', class: 'הורי חוג' };
   const mf = $('[data-mail-form]'); const mBox = $('[data-tpl-fields]'); const mMsg = $('[data-mail-msg]');
   const frame = $('[data-mail-frame]'); const sendBtn = $('[data-mail-send]');
-  let mFile = { url: '', kind: '', name: '' }; let mCount = 0; let mSubject = '';
+  let mCount = 0; let mSubject = ''; let mReach = false;
   const tplNow = () => mf.elements.tpl.value;
   const drafts = {}; // מה שכבר הוקלד בכל תבנית נשמר כשעוברים ביניהן
   function buildMailFields() {
@@ -432,7 +462,7 @@
   }
   const mailFields = () => {
     const f = {}; $$('input, textarea', mBox).forEach((el) => { f[el.name] = el.value.trim(); });
-    if (mFile.url) { f.file = mFile.url; f.file_kind = mFile.kind; }
+    f.files = mAtt.get(); f.link2 = mf.elements.link2.value.trim(); f.link2_label = mf.elements.link2_label.value.trim();
     return f;
   };
   let pvT; let pvSeq = 0;
@@ -443,7 +473,8 @@
       try {
         const r = await api('admin/mailing/preview', { tpl: tplNow(), fields: mailFields() });
         if (seq !== pvSeq) return;
-        mCount = r.count; mSubject = r.subject;
+        mCount = r.count; mSubject = r.subject; mReach = !!r.reach;
+        $('[data-preview-note]').textContent = mReach ? 'המייל יוצא דרך תוכנית השיווק לכל הרשומים יחד, בלי מגבלה של 100 ביום. בתחתית כל מייל יש קישור להסרה מהרשימה.' : 'השם בפתיחה הוא שלכם, לדוגמה. כל רשום מקבל מייל עם השם שלו (ומי שלא השאיר שם — ״שלום,״), וקישור הסרה אישי.';
         frame.srcdoc = r.html;
         $('[data-preview-subject]').textContent = r.subject;
         const topic = TPL[tplNow()].topic;
@@ -461,32 +492,14 @@
   mf.addEventListener('change', (e) => {
     if (e.target.name === 'tpl') { drafts[mf.dataset.last || 'songs'] = mailFields(); mf.dataset.last = tplNow(); buildMailFields(); }
   });
-  mf.addEventListener('input', (e) => { if (e.target.closest('[data-tpl-fields]')) refreshPreview(); });
-  // מודעה או PDF
-  const fileInput = $('[data-mail-file]'); const fileLine = $('[data-file-line]');
-  const showFile = () => {
-    fileLine.hidden = !mFile.url;
-    fileLine.innerHTML = mFile.url ? `${mFile.kind === 'pdf' ? 'מסמך PDF' : 'תמונה'} מצורף: <b>${esc(mFile.name)}</b> <button type="button" class="link-btn" data-file-remove>הסרה</button>` : '';
-  };
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files[0]; if (!file) return;
-    if (file.size > 6 * 1024 * 1024) { toast('הקובץ גדול מדי (עד 6MB)'); fileInput.value = ''; return; }
-    fileLine.hidden = false; fileLine.textContent = 'מעלה את הקובץ…';
-    try {
-      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-      const up = await api('admin/upload', { name: file.name, data });
-      mFile = { url: up.url, kind: up.kind, name: file.name }; showFile(); refreshPreview();
-    } catch (err) {
-      mFile = { url: '', kind: '', name: '' }; fileLine.hidden = false;
-      fileLine.textContent = err.status === 415 ? 'אפשר לצרף רק תמונה (JPG או PNG) או PDF.' : 'ההעלאה לא הצליחה. נסו שוב.';
-    } finally { fileInput.value = ''; }
-  });
-  fileLine.addEventListener('click', (e) => { if (e.target.closest('[data-file-remove]')) { mFile = { url: '', kind: '', name: '' }; showFile(); refreshPreview(); } });
+  mf.addEventListener('input', (e) => { if (e.target.closest('[data-tpl-fields]') || e.target.name === 'link2' || e.target.name === 'link2_label') refreshPreview(); });
+  // קבצים מצורפים וקישור נוסף
+  const mAtt = attachBox($('[data-mail-file]'), $('[data-file-line]'), () => refreshPreview());
   const checkMail = () => {
     const bad = $$('[required]', mBox).filter((el) => !el.value.trim());
-    $$('input[type="url"]', mBox).forEach((el) => { if (el.value.trim() && !/^https?:\/\/\S+$/i.test(el.value.trim())) bad.push(el); });
+    [...$$('input[type="url"]', mBox), mf.elements.link2].forEach((el) => { if (el.value.trim() && !/^https?:\/\/\S+$/i.test(el.value.trim())) bad.push(el); });
     if (tplNow() === 'songs') { const v = mBox.querySelector('[name="video"]'); if (v.value.trim() && !ytId(v.value)) bad.push(v); }
-    $$('input, textarea', mBox).forEach((el) => (bad.includes(el) ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
+    [...$$('input, textarea', mBox), mf.elements.link2].forEach((el) => (bad.includes(el) ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
     if (bad.length) { mMsg.classList.add('is-error'); mMsg.textContent = 'יש למלא את השדות המסומנים (ובקישור — כתובת מלאה).'; bad[0].focus(); return false; }
     mMsg.classList.remove('is-error'); mMsg.textContent = ''; return true;
   };
@@ -502,15 +515,19 @@
     progress.hidden = false;
     const done = Math.min(m.pos, m.total);
     $('[data-bar]').style.width = (m.total ? Math.round((done / m.total) * 100) : 0) + '%';
-    $('[data-progress-text]').textContent = m.status === 'done' ? `נשלח ל־${m.ok} מתוך ${m.total}${m.fail ? ` (${m.fail} לא נשלחו)` : ''}.`
-      : m.status === 'paused' ? `שרת המייל עצר את השליחה אחרי ${m.ok} מיילים (כנראה מגבלה יומית). אפשר להמשיך מאוחר יותר מהרשימה למטה.`
-        : `שולח… ${done} מתוך ${m.total}. אפשר להמשיך לעבוד, רק לא לסגור את הדף.`;
+    $('[data-progress-text]').textContent = m.via === 'reach'
+      ? (m.status === 'done' ? `נשלח דרך תוכנית השיווק ל־${m.ok} רשומים. המיילים יוצאים תוך כמה דקות.`
+        : m.status === 'paused' ? `השליחה דרך תוכנית השיווק נעצרה${/^reach_send/.test(m.error || '') ? ' (אולי הגעתם למכסה החודשית)' : ''}. אפשר לנסות שוב מהרשימה למטה.`
+          : `מכין את רשימת הנמענים בתוכנית השיווק… ${done} מתוך ${m.total}. זה לוקח עד דקה או שתיים — לא לסגור את הדף.`)
+      : m.status === 'done' ? `נשלח ל־${m.ok} מתוך ${m.total}${m.fail ? ` (${m.fail} לא נשלחו)` : ''}.`
+        : m.status === 'paused' ? `שרת המייל עצר את השליחה אחרי ${m.ok} מיילים (כנראה מגבלה יומית). אפשר להמשיך מאוחר יותר מהרשימה למטה.`
+          : `שולח… ${done} מתוך ${m.total}. אפשר להמשיך לעבוד, רק לא לסגור את הדף.`;
   };
   async function runMailing(m) {
     showProgress(m);
     let guard = 0;
     while (m.status === 'sending' && guard++ < 2000) {
-      try { const r = await api(`admin/mailing/${m.id}/batch`, {}); m = r.mailing; if (r.busy) await new Promise((res) => setTimeout(res, 3000)); }
+      try { const r = await api(`admin/mailing/${m.id}/batch`, {}); m = r.mailing; if (r.busy || r.wait) await new Promise((res) => setTimeout(res, 3000)); }
       catch (err) { await new Promise((res) => setTimeout(res, 4000)); if (guard > 5 && err.status >= 400 && err.status < 500) break; }
       showProgress(m);
       D.mailings = [m, ...D.mailings.filter((x) => x.id !== m.id)]; renderMailings();
@@ -527,7 +544,7 @@
       const r = await api('admin/mailing/send', { tpl: tplNow(), fields: mailFields() });
       D.mailings = [r.mailing, ...D.mailings]; renderMailings();
       const m = await runMailing(r.mailing);
-      if (m.status === 'done') { drafts[tplNow()] = {}; mFile = { url: '', kind: '', name: '' }; showFile(); buildMailFields(); }
+      if (m.status === 'done') { drafts[tplNow()] = {}; mAtt.reset(); mf.elements.link2.value = ''; mf.elements.link2_label.value = ''; buildMailFields(); }
     } catch (err) {
       mMsg.classList.add('is-error'); mMsg.textContent = err.message === 'no_recipients' ? 'אין למי לשלוח.' : 'השליחה לא התחילה. נסו שוב.';
     } finally { sendBtn.disabled = !mCount; }
@@ -1218,12 +1235,11 @@
 
   /* ---------- מייל להורי חוג — נשלח דרך תוכנית השיווק לרשימת החוג ---------- */
   const cmDlg = $('[data-cm-dlg]'); const cmf = $('[data-cm-form]'); const cmMsg = $('[data-cm-msg]'); const cmSend = $('[data-cm-send]');
-  const cmFileInput = $('[data-cm-file]'); const cmFileLine = $('[data-cm-fileline]');
-  let cmBranch = ''; let cmFile = { url: '', kind: '', name: '' }; let cmT; let cmCount = 0; let cmReady = false; let cmSent = false;
+  let cmBranch = ''; let cmT; let cmCount = 0; let cmReady = false; let cmSent = false;
   // חוג אחד, או ״all״ — כל ילדי החוגים במייל אחד
   const cmOf = () => (cmBranch === 'all' ? 'כל החוגים' : 'חוג ' + BRANCHES[cmBranch][0]);
   const cmIn = () => (cmBranch === 'all' ? 'בכל החוגים' : 'בחוג ' + BRANCHES[cmBranch][0]);
-  const cmFields = () => ({ subject: cmf.elements.subject.value.trim(), title: cmf.elements.title.value.trim(), text: cmf.elements.text.value, button: cmf.elements.button.value.trim(), link: cmf.elements.link.value.trim(), file: cmFile.url, file_kind: cmFile.kind });
+  const cmFields = () => ({ subject: cmf.elements.subject.value.trim(), title: cmf.elements.title.value.trim(), text: cmf.elements.text.value, button: cmf.elements.button.value.trim(), link: cmf.elements.link.value.trim(), files: cmAtt.get(), link2: cmf.elements.link2.value.trim(), link2_label: cmf.elements.link2_label.value.trim() });
   async function cmPreview() {
     try {
       const r = await api('admin/class-mail/preview', { branch: cmBranch, fields: cmFields() });
@@ -1238,37 +1254,21 @@
   }
   const cmSchedule = () => { clearTimeout(cmT); cmT = setTimeout(cmPreview, 450); };
   function openClassMail(id) {
-    cmBranch = id; cmSent = false; cmf.reset(); cmFile = { url: '', kind: '', name: '' }; cmFileLine.hidden = true;
+    cmBranch = id; cmSent = false; cmf.reset(); cmAtt.reset();
     cmMsg.textContent = ''; cmMsg.classList.remove('is-error'); $$('[aria-invalid]', cmf).forEach((el) => el.removeAttribute('aria-invalid'));
     $('[data-cm-title]').textContent = id === 'all' ? 'מייל להורים של כל ילדי החוגים' : `מייל להורי חוג ${BRANCHES[id][0]}`;
     $('[data-cm-to]').textContent = 'בודק כמה הורים ברשימה…'; cmSend.disabled = true;
     cmDlg.showModal(); cmf.elements.subject.focus(); cmPreview();
   }
-  cmf.addEventListener('input', (e) => { if (e.target !== cmFileInput) cmSchedule(); });
-  const cmShowFile = () => {
-    cmFileLine.hidden = !cmFile.url;
-    cmFileLine.innerHTML = cmFile.url ? `${cmFile.kind === 'pdf' ? 'מסמך PDF' : 'תמונה'} מצורף: <b>${esc(cmFile.name)}</b> <button type="button" class="link-btn" data-cm-file-remove>הסרה</button>` : '';
-  };
-  cmFileInput.addEventListener('change', async () => {
-    const file = cmFileInput.files[0]; if (!file) return;
-    if (file.size > 6 * 1024 * 1024) { toast('הקובץ גדול מדי (עד 6MB)'); cmFileInput.value = ''; return; }
-    cmFileLine.hidden = false; cmFileLine.textContent = 'מעלה את הקובץ…';
-    try {
-      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-      const up = await api('admin/upload', { name: file.name, data });
-      cmFile = { url: up.url, kind: up.kind, name: file.name }; cmShowFile(); cmPreview();
-    } catch (err) {
-      cmFile = { url: '', kind: '', name: '' }; cmFileLine.hidden = false;
-      cmFileLine.textContent = err.status === 415 ? 'אפשר לצרף רק תמונה (JPG או PNG) או PDF.' : 'ההעלאה לא הצליחה. נסו שוב.';
-    } finally { cmFileInput.value = ''; }
-  });
-  cmFileLine.addEventListener('click', (e) => { if (e.target.closest('[data-cm-file-remove]')) { cmFile = { url: '', kind: '', name: '' }; cmShowFile(); cmPreview(); } });
+  const cmAtt = attachBox($('[data-cm-file]'), $('[data-cm-fileline]'), () => cmPreview());
+  cmf.addEventListener('input', (e) => { if (e.target.type !== 'file') cmSchedule(); });
   const cmCheck = () => {
     const f = cmf.elements; const bad = [];
     if (!f.subject.value.trim()) bad.push(f.subject);
     if (!f.text.value.trim()) bad.push(f.text);
     if (f.link.value.trim() && !/^https?:\/\/\S+$/i.test(f.link.value.trim())) bad.push(f.link);
-    [f.subject, f.text, f.link].forEach((el) => (bad.includes(el) ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
+    if (f.link2.value.trim() && !/^https?:\/\/\S+$/i.test(f.link2.value.trim())) bad.push(f.link2);
+    [f.subject, f.text, f.link, f.link2].forEach((el) => (bad.includes(el) ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
     if (bad.length) { cmMsg.classList.add('is-error'); cmMsg.textContent = 'צריך נושא ותוכן (ובקישור — כתובת מלאה).'; bad[0].focus(); return false; }
     cmMsg.classList.remove('is-error'); return true;
   };

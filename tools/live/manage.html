@@ -232,8 +232,12 @@
           <p class="mail-to" data-mail-to aria-live="polite"></p>
           <div class="grid" data-tpl-fields></div>
           <div class="file-pick">
-            <label>מודעה או מסמך (רשות) — תמונה (JPG / PNG) שתופיע במייל, או קובץ PDF לקישור<input name="file" type="file" accept="image/jpeg,image/png,application/pdf" data-mail-file></label>
+            <label>קבצים מצורפים (רשות) — תמונה שתופיע במייל, קובץ שמע או PDF. אפשר כמה<input name="file" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.mp3,.m4a,.wav,.ogg,image/jpeg,image/png,application/pdf,audio/*" data-mail-file></label>
             <p class="file-line" data-file-line hidden></p>
+            <div class="grid">
+              <label>קישור נוסף (רשות) — למשל לתיקייה בדרייב<input name="link2" type="url" dir="ltr" placeholder="https://drive.google.com/…" data-mail-link2></label>
+              <label>שם הקישור (רשות)<input name="link2_label" maxlength="60" placeholder="למשל: לכל התמונות מההופעה" data-mail-link2-label></label>
+            </div>
           </div>
           <p class="form-msg" role="status" data-mail-msg></p>
           <div class="card-actions">
@@ -244,7 +248,7 @@
         </form>
         <div class="mail-preview">
           <p class="preview-label">תצוגה מקדימה — בדיוק כך ייראה המייל</p>
-          <p class="preview-note">השם בפתיחה הוא שלכם, לדוגמה. כל רשום מקבל מייל עם השם שלו (ומי שלא השאיר שם — ״שלום,״), וקישור הסרה אישי.</p>
+          <p class="preview-note" data-preview-note>השם בפתיחה הוא שלכם, לדוגמה. כל רשום מקבל מייל עם השם שלו (ומי שלא השאיר שם — ״שלום,״), וקישור הסרה אישי.</p>
           <p class="preview-subject"><span>נושא:</span> <b data-preview-subject></b></p>
           <iframe class="mail-frame" title="תצוגה מקדימה של המייל" data-mail-frame sandbox="allow-same-origin"></iframe>
         </div>
@@ -441,8 +445,12 @@
           <label>טקסט על כפתור (רשות)<input name="button" maxlength="40" placeholder="למשל: לפרטים"></label>
           <label>קישור לכפתור (רשות)<input name="link" type="url" dir="ltr" placeholder="https://…"></label>
         </div>
-        <label class="file-drop">מודעה או מסמך (רשות) — תמונה (JPG / PNG) או PDF<input type="file" accept=".jpg,.jpeg,.png,.pdf" data-cm-file></label>
+        <label class="file-drop">קבצים מצורפים (רשות) — תמונה, קובץ שמע או PDF. אפשר כמה<input type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.mp3,.m4a,.wav,.ogg,image/jpeg,image/png,application/pdf,audio/*" data-cm-file></label>
         <p class="file-line" data-cm-fileline hidden></p>
+        <div class="grid">
+          <label>קישור נוסף (רשות) — למשל לדרייב<input name="link2" type="url" dir="ltr" placeholder="https://drive.google.com/…"></label>
+          <label>שם הקישור (רשות)<input name="link2_label" maxlength="60" placeholder="למשל: לתווים ולהקלטות"></label>
+        </div>
       </div>
       <div class="cm-preview">
         <p class="preview-label">כך ייראה המייל <span data-cm-subject></span></p>

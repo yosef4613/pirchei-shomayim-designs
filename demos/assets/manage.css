@@ -192,3 +192,9 @@
 .book-item .bi-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bi-done { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
 .bi-done input { width: 18px; height: 18px; accent-color: var(--purple); }
+
+/* ---------- קבצים מצורפים (כמה ביחד) ---------- */
+.file-line { display: flex; flex-direction: column; gap: 6px; }
+.file-line .att { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf8fd; font-size: .92rem; }
+.file-line .att.is-busy { color: var(--muted); font-style: italic; }
+.file-pick .grid { margin-top: 10px; }

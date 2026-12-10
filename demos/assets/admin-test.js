@@ -59,7 +59,7 @@
     const opts = [...sel.options].filter((o) => o.value);
     const o = opts[next % opts.length]; next++;
     set(sel, o.value);
-    set($('#f-parent'), L.parent); set($('#f-phone'), '050-0000000'); set($('#f-email'), A.email);
+    set($('#f-parent'), L.parent); set($('#f-phone'), '050-1234567'); set($('#f-email'), A.email);
     set($('#f-child'), L.child); set($('#f-age'), '10'); set($('#f-cheder'), L.cheder);
     const g = $('#f-grade'); if (g) { g.selectedIndex = Math.min(4, g.options.length - 1); g.dispatchEvent(new Event('change', { bubbles: true })); }
     set($('#f-notes'), L.notes);
