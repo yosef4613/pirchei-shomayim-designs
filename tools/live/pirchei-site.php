@@ -687,6 +687,11 @@ function ps_rest_subscribe(WP_REST_Request $req) {
 	}
 	$test = !empty($p['test']) ? '[בדיקה] ' : '';
 	$url = ps_upsert_subscriber($email, $name, $topics, 'club', $lang, $test);
+	if (!$url) { // כבר ברשימה ואישר בעבר — אין מה לאשר שוב. נרשם מתי אישר שוב (למשל מהמייל על המעבר לאתר)
+		$found = get_posts(['post_type' => 'ps_subscriber', 'post_status' => 'private', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_ps_email', 'meta_value' => $email]);
+		if ($found) { update_post_meta($found[0], '_ps_reconfirmed', time()); }
+		return new WP_REST_Response(['ok' => true, 'already' => true], 200);
+	}
 	if ($url) {
 		$he = $lang !== 'en';
 		$names = implode(', ', array_map(function ($t) use ($lang) { return PS_TOPICS[$t][$lang]; }, $topics));

@@ -10,7 +10,7 @@ import { seoText } from './seo.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'demos');
-const VERSION = '41';
+const VERSION = '42';
 const SITE = 'https://yosef4613.github.io/pirchei-shomayim-designs/demos/';
 // האתר החי (הדומיין העברי בקידוד הבינלאומי). לכאן מפנות הכתובות הקנוניות בגרסה החיה
 const LIVE = 'https://pirchei-shomayim.com/';
@@ -943,6 +943,8 @@ write(join(DIST, 'ps', 'pages', '.htaccess'), '<IfModule mod_authz_core.c>\n  Re
 cpSync(join(OUT, 'assets'), join(DIST, 'ps', 'assets'), { recursive: true, filter: (src) => !/admin\.js$/.test(src) });
 write(join(DIST, 'ps', 'pages', 'manage.html'), readFileSync(join(ROOT, 'tools', 'live', 'manage.html'), 'utf8').replace(/\{\{V\}\}/g, VERSION));
 for (const f of ['jerusalem-hebrew.pdf', 'jerusalem-english.pdf']) cpSync(join(ROOT, 'assets', f), join(DIST, 'ps', 'flyers', f));
+// מודעה במייל על המעבר לאתר — דף להעתקה לג׳ימייל (לא מופיע באתר ולא בגוגל)
+cpSync(join(ROOT, 'tools', 'live', 'announce'), join(DIST, 'ps', 'announce'), { recursive: true });
 cpSync(join(ROOT, 'tools', 'live', 'pirchei-site.php'), join(DIST, 'wp-content', 'mu-plugins', 'pirchei-site.php'));
 cpSync(join(ROOT, 'tools', 'live', 'pirchei'), join(DIST, 'wp-content', 'mu-plugins', 'pirchei'), { recursive: true });
 write(join(DIST, 'robots.txt'), `User-agent: *
